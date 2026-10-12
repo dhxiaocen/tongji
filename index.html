@@ -86,6 +86,19 @@
   .btn.accent:hover { background: #2e8b57; color: #fff; }
   .btn.active { opacity: 0.6; pointer-events: none; }
 
+  /* ===== 玩法切换 ===== */
+  .game-switch {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .game-switch button {
+    padding: 5px 14px; border: none; background: transparent; color: var(--text-dim);
+    cursor: pointer; border-radius: 6px; font-size: 13px; font-weight: 600;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .game-switch button:hover { color: var(--text); }
+  .game-switch button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,140,255,0.3); }
+
   /* ===== Data panel ===== */
   .data-panel {
     display: none; background: var(--card); border: 1px solid var(--border);
@@ -283,13 +296,17 @@
 
   <header>
     <div class="brand">
-      <div class="logo">3D</div>
+      <div class="logo" id="logo">3D</div>
       <div>
-        <h1>福彩3D 号码走势分析</h1>
+        <h1 id="brandTitle">福彩3D 号码走势分析</h1>
         <p>百 · 十 · 个 三位独立排序预测</p>
       </div>
     </div>
     <div class="controls">
+      <div class="game-switch" id="gameSwitch">
+        <button data-game="fcsd" class="on" onclick="switchGame('fcsd')">福彩3D</button>
+        <button data-game="pls" onclick="switchGame('pls')">排列三</button>
+      </div>
       <button class="btn primary" onclick="runAnalysis()">运行分析</button>
       <button class="btn accent" onclick="autoUpdate()" id="updateBtn">更新数据</button>
       <button class="btn" onclick="toggleData()">数据</button>
@@ -341,7 +358,7 @@
 /* ============================================================
  * 核心数据
  * ============================================================ */
-const SAMPLE_DATA = [
+const SAMPLE_DATA_FCSD = [
 ["703","916","214","634","085","898","141","260"],
 ["416","333","518","487","606","679","942","104"],
 ["027","836","710","056","468","638","591","762"],
@@ -416,7 +433,79 @@ const SAMPLE_DATA = [
 ["382","225","373","296","380","948"]
 ];
 
-const START_DATE = new Date(2025, 0, 1);
+const SAMPLE_DATA_PLS = [
+["842","527","627","184","492","870","189","068"],
+["367","275","866","510","816","324","721","895"],
+["155","267","475","343","944","389","471","822"],
+["023","557","772","212","686","747","894","989"],
+["040","638","250","882","274","171","248","317"],
+["766","519","103","696","267","203","699","502"],
+["105","724","673","131","413","949","977","714"],
+["972","889","894","721","177","221","308","514"],
+["641","623","556","499","669","683","265","270"],
+["210","941","869","717","485","211","401","253"],
+["735","830","783","605","154","309","921","622"],
+["050","223","868","176","695","410","242","307"],
+["784","353","791","660","795","021","009","373"],
+["453","164","123","178","258","397","143","282"],
+["321","151","713","754","220","627","286","523"],
+["812","758","994","207","364","983","532","178"],
+["558","190","693","628","583","797","561","038"],
+["420","514","877","512","148","202","281","742"],
+["856","321","875","018","898","767","417","787"],
+["150","982","432","627","375","539","707","096"],
+["057","247","905","641","180","504","685","125"],
+["948","673","094","994","124","052","453","141"],
+["300","843","582","016","943","079","497","178"],
+["618","234","527","016","114","109","445","802"],
+["973","918","756","438","865","725","568","148"],
+["687","513","836","045","829","825","370","594"],
+["980","939","961","583","276","412","554","164"],
+["900","255","817","079","012","495","431","826"],
+["695","373","032","673","617","830","689","086"],
+["878","061","718","126","509","248","920","030"],
+["522","477","833","202","215","112","896","848"],
+["095","263","255","495","268","181","291","084"],
+["499","613","811","786","730","141","216","717"],
+["788","724","789","852","009","639","795","179"],
+["051","144","703","330","097","592","435","045"],
+["649","744","655","537","119","479","590","209"],
+["118","347","315","723","528","851","807","428"],
+["840","114","131","551","115","325","406","437"],
+["419","780","634","195","770","690","048","903"],
+["004","020","334","070","474","216","954","202"],
+["761","998","938","568","643","226","974","424"],
+["207","090","490","901","786","217","343","154"],
+["656","088","343","877","652","925","017","333"],
+["951","091","272","222","296","040","747","955"],
+["785","867","835","936","512","683","717","968"],
+["443","543","515","939","466","544","263","198"],
+["421","215","916","744","462","993","154","590"],
+["065","325","340","983","151","389","473","485"],
+["641","830","911","557","551","562","369","346"],
+["715","294","229","012","192","884","417","048"],
+["771","259","157","838","584","826","837","396"],
+["005","124","313","352","142","785","665","086"],
+["607","950","554","069","306","180","701","595"],
+["726","473","719","305","077","862","961","135"],
+["674","806","709","866","471","982","094","515"],
+["839","740","014","927","953","019","079","662"],
+["482","969","877","223","912","116","201","431"],
+["560","280","946","187","802","163","301","779"],
+["173","950","361","470","579","050","244","915"],
+["620","125","286","051","126","872","985","237"],
+["190","893","069","764","690","493","137","379"],
+["449","538","273","171","592","954","121","216"],
+["300","067","641","622"]
+];
+
+/* 玩法配置：福彩3D / 排列三。核心算法完全一致，仅接口、样本、显示名不同 */
+const GAMES = {
+  fcsd: { name: '福彩3D',  shortName: '福', logo: '3D', apiType: 'fcsd', sample: SAMPLE_DATA_FCSD, startDate: new Date(2025, 0, 1) },
+  pls:  { name: '排列三',  shortName: '排', logo: 'P3', apiType: 'pls',  sample: SAMPLE_DATA_PLS,  startDate: new Date(2025, 4, 13) }
+};
+let currentGame = 'fcsd';
+
 const SPRING = [
   [new Date(2025, 0, 28), new Date(2025, 1, 6)],
   [new Date(2026, 1, 14), new Date(2026, 1, 23)],
@@ -433,7 +522,7 @@ function isClosed(dt) {
 }
 
 function getDrawDate(seq) {
-  const cur = new Date(START_DATE.getTime());
+  const cur = new Date(GAMES[currentGame].startDate.getTime());
   let step = 0;
   while (step < seq) {
     cur.setDate(cur.getDate() + 1);
@@ -641,7 +730,7 @@ function renderHistory(results) {
       drawPart = '︱待开 <span class="ok">✅✅</span>';
     } else {
       const mark = r.isHit ? '<span class="ok">✅</span>' : '<span class="no">❌</span>';
-      drawPart = `︱福${r.actual}${mark}`;
+      drawPart = `︱${GAMES[currentGame].shortName}${r.actual}${mark}`;
     }
     const pn = r.pn
       ? ` <span class="pn">✅${r.pn}</span>`
@@ -846,7 +935,7 @@ function renderLanding() {
  * ============================================================ */
 let globalBacktest = null;
 
-function backtestSeq(seq) {
+function backtestSeq(seq, wantL) {
   const M = seq.length;
   const warmup = 24;
   const rows = [];
@@ -854,7 +943,7 @@ function backtestSeq(seq) {
     const win = seq.slice(0, t + 1); // 只用当期及之前的数据
     const y = seq[t + 1];            // 预测目标
     let base = 0, dist = new Array(10).fill(0), pattern = null;
-    for (const tryL of [2, 1]) {
+    for (let tryL = wantL; tryL >= 1; tryL--) {
       const p = win.slice(-tryL);
       const r = matchPatternNext(win, p);
       if (r.base >= MIN_MATCH || tryL === 1) { base = r.base; dist = r.dist; pattern = p; break; }
@@ -870,11 +959,20 @@ function backtestSeq(seq) {
 }
 
 function computeBacktest() {
+  const defs = { bai: 'llen_bai', shi: 'llen_shi', ge: 'llen_ge' };
+  const want = {};
+  for (const key of ['bai', 'shi', 'ge']) {
+    const el = document.getElementById(defs[key]);
+    let v = el ? parseInt(el.value, 10) : 2;
+    if (!(v >= 1 && v <= 3)) v = 2;
+    want[key] = v;
+  }
   globalBacktest = {
-    bai: backtestSeq(globalLanding.bai),
-    shi: backtestSeq(globalLanding.shi),
-    ge: backtestSeq(globalLanding.ge)
+    bai: backtestSeq(globalLanding.bai, want.bai),
+    shi: backtestSeq(globalLanding.shi, want.shi),
+    ge: backtestSeq(globalLanding.ge, want.ge)
   };
+  globalBacktestWant = want;
 }
 
 function renderBacktest() {
@@ -944,14 +1042,32 @@ function toggleData() {
 }
 
 function loadSample() {
-  document.getElementById('rawData').value = SAMPLE_DATA.map(r => r.join(',')).join('\n');
+  document.getElementById('rawData').value = GAMES[currentGame].sample.map(r => r.join(',')).join('\n');
+}
+
+/* 切换玩法：联动标题、Logo、接口类型、样本数据，并重新运行分析 */
+function switchGame(game) {
+  if (!GAMES[game] || game === currentGame) return;
+  currentGame = game;
+  const cfg = GAMES[game];
+  // 切换按钮高亮
+  document.querySelectorAll('#gameSwitch button').forEach(b => {
+    b.classList.toggle('on', b.dataset.game === game);
+  });
+  // 品牌文案
+  document.getElementById('logo').textContent = cfg.logo;
+  document.getElementById('brandTitle').textContent = cfg.name + ' 号码走势分析';
+  document.title = cfg.name + ' 号码走势分析';
+  // 载入对应样本并重新分析
+  loadSample();
+  runAnalysis();
 }
 
 /* ============================================================
  * 自动更新：从福彩3D公开接口拉取最新开奖，按号码对齐补全缺失数据
  * ============================================================ */
 async function fetchLatestDraws() {
-  const url = 'https://api.huiniao.top/interface/home/lotteryHistory?type=fcsd&page=1&limit=300';
+  const url = 'https://api.huiniao.top/interface/home/lotteryHistory?type=' + GAMES[currentGame].apiType + '&page=1&limit=300';
   const res = await fetch(url);
   if (!res.ok) throw new Error('请求失败 ' + res.status);
   const j = await res.json();
@@ -1019,7 +1135,7 @@ async function autoUpdate() {
     const summary = fresh.slice(-3).map(s => s.slice(0, 3)).join('、');
     btn.textContent = old;
     btn.classList.remove('active');
-    alert('已自动补全 ' + fresh.length + ' 期最新数据\n最新几期（含补全）：' + summary);
+    alert('已自动补全 ' + fresh.length + ' 期「' + GAMES[currentGame].name + '」最新数据\n最新几期（含补全）：' + summary);
   } catch (e) {
     btn.textContent = old;
     btn.classList.remove('active');
@@ -1031,6 +1147,7 @@ window.runAnalysis = runAnalysis;
 window.toggleData = toggleData;
 window.autoUpdate = autoUpdate;
 window.setMode = setMode;
+window.switchGame = switchGame;
 
 document.addEventListener('DOMContentLoaded', function() {
   loadSample();
