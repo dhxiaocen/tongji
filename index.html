@@ -198,23 +198,28 @@
   .badge.pending { background: var(--amber-bg); color: var(--amber); }
   .date { color: var(--text-dim); }
 
+  /* ===== 数字遗漏统计 ===== */
+  .omit-top { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
+  .omit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .omit-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .omit-card h3 { font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.5px; margin-bottom: 8px; }
+  .omit-row { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+  .omit-row .d { width: 18px; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent-2); text-align: center; }
+  .omit-row .bar { flex: 1; height: 8px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
+  .omit-row .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .omit-row .v { min-width: 40px; text-align: right; white-space: nowrap; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--text); }
+  .omit-row.neg .d { color: var(--text-faint); }
+  .omit-row.neg .v { color: var(--green); }
+  .omit-row.top .d, .omit-row.top .v { color: var(--amber); }
+  .omit-row.top .bar i { background: var(--amber); }
+  .omit-note { font-size: 11px; color: var(--text-faint); margin-top: 8px; }
+
   /* ===== Legend ===== */
   .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 4px; font-size: 12px; color: var(--text-dim); }
   .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
   .sw.red { background: var(--red); }
   .sw.green { background: var(--green); }
   .sw.dim { background: var(--text-faint); }
-
-  /* ===== 回测战绩 ===== */
-  #backtestBody { padding: 8px 0; max-height: 680px; }
-  #backtestBody .bt-line { font-size: 10px; line-height: 1.4; }
-  .bt-line .bt-exc { color: var(--red); font-weight: 700; }
-  .bt-line .bt-hot { color: var(--green); font-weight: 700; }
-  .bt-line .bt-y { color: var(--amber); font-weight: 700; }
-  .bt-line .bt-ok { color: var(--green); }
-  .bt-line .bt-no { color: var(--red); }
-  .bt-line .bt-none { color: var(--text-faint); }
-  .bt-line .bt-glass { color: var(--text-faint); }
 
   /* ===== Terminal-style history ===== */
   .term-wrap {
@@ -244,50 +249,12 @@
   #historyBody { padding: 8px 0; max-height: 540px; }
   #historyBody .term-line { font-size: 9px; line-height: 1.2; }
 
-  /* ===== 落脚习惯统计（当前位 → 下一期分布） ===== */
-  .landing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .landing-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
-  .landing-card .lc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; color: var(--text-dim); }
-  .landing-card .lc-tag { font-weight: 700; letter-spacing: 1px; }
-  .landing-card .lc-cur { color: var(--amber); font-family: var(--mono); font-size: 15px; }
-  .landing-card.bai .lc-tag { color: var(--accent-2); }
-  .landing-card.shi .lc-tag { color: #b29bff; }
-  .landing-card.ge .lc-tag { color: #5ee08a; }
-  .landing-card select, .landing-card input {
-    background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
-    color: var(--text); font-family: var(--mono); font-size: 13px; text-align: center; padding: 4px 6px;
-  }
-  .landing-card input { width: 66px; }
-  .landing-card select:focus, .landing-card input:focus { outline: none; border-color: var(--accent); }
-  .lc-summary { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; }
-  .lc-summary .hot { color: var(--green); }
-  .lc-summary .exc { color: var(--red); }
-  .lc-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-  .lc-cell { background: var(--card-2); border: 1px solid var(--border-soft); border-radius: 6px; padding: 4px 0 3px; text-align: center; font-family: var(--mono); }
-  .lc-cell .p { font-size: 9px; color: var(--text-faint); line-height: 1; }
-  .lc-cell .n { font-size: 15px; font-weight: 700; line-height: 1.25; }
-  .lc-cell .r { font-size: 9px; color: var(--text-dim); line-height: 1; }
-  .lc-cell.exclude { border-color: var(--red); background: var(--red-bg); }
-  .lc-cell.exclude .n { color: var(--red); }
-  .lc-cell.hot { border-color: var(--green); background: var(--green-bg); }
-  .lc-cell.hot .n { color: var(--green); }
-  .lc-note { font-size: 10px; color: var(--text-faint); margin-top: 8px; line-height: 1.4; }
-
-  /* ===== 分析强度切换 ===== */
-  .mode-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 12px; font-size: 12px; color: var(--text-dim); }
-  .mode-bar select {
-    background: var(--card-2); border: 1px solid var(--border); border-radius: 7px;
-    color: var(--text); font-size: 13px; padding: 5px 8px; font-family: inherit;
-  }
-  .mode-bar select:focus { outline: none; border-color: var(--accent); }
-  .mode-hint { color: var(--text-faint); font-size: 11px; }
-
   footer { margin-top: 30px; text-align: center; font-size: 11px; color: var(--text-faint); }
 
   @media (max-width: 760px) {
     tbody td { padding: 6px 8px; }
     header { padding: 14px; }
-    .landing-grid { grid-template-columns: 1fr; }
+    .omit-grid { grid-template-columns: repeat(2, 1fr); }
   }
 </style>
 </head>
@@ -330,26 +297,11 @@
   <div class="section-title"><span class="dot"></span>位置命中统计</div>
   <div class="term-wrap" id="statsBody"></div>
 
-  <!-- 落脚习惯统计 -->
-  <div class="section-title"><span class="dot"></span>落脚习惯统计（当前位 → 下一期分布）</div>
-  <div class="mode-bar">
-    <span>分析强度</span>
-    <select id="modeSel" onchange="setMode(this.value)">
-      <option value="loose" selected>宽松（每期必给排除位）</option>
-      <option value="strict">严格（显著性检验，可能排无）</option>
-    </select>
-    <span class="mode-hint">宽松=取频率最低位排除；严格=二项检验 α=0.10</span>
-  </div>
-  <div class="landing-grid" id="landingGrid"></div>
-
-  <!-- 历史回测战绩 -->
-  <div class="section-title"><span class="dot"></span>历史回测战绩（逐期对错）</div>
-  <div class="legend">
-    <span><span class="sw green"></span>✅ 排除成功（实际未踩中排除位）</span>
-    <span><span class="sw red"></span>❌ 排除失败（实际踩中排除位）</span>
-    <span><span class="sw dim"></span>· 无显著性排除位</span>
-  </div>
-  <div class="term-wrap" id="backtestBody"></div>
+  <!-- 数字遗漏统计 -->
+  <div class="section-title"><span class="dot"></span>数字遗漏统计（目前遗漏期数）</div>
+  <div class="omit-top" id="omitTop"></div>
+  <div class="omit-grid" id="omitGrid"></div>
+  <div class="omit-note">按目前遗漏从高到低排列，条形越长遗漏越久；高亮为该列遗漏最高；遗漏为 0 时以负数显示上一次遗漏期数（如 -8）。</div>
 
   <footer>数据仅供研究参考 · 算法逻辑严格还原原始 Python 脚本</footer>
 </div>
@@ -505,6 +457,17 @@ const GAMES = {
   pls:  { name: '排列三',  shortName: '排', logo: 'P3', apiType: 'pls',  sample: SAMPLE_DATA_PLS,  startDate: new Date(2025, 4, 13) }
 };
 let currentGame = 'fcsd';
+
+/* 本地持久化：按玩法分别保存号码数据，刷新或关闭页面后仍保留 */
+const STORAGE_PREFIX = 'lottery3d_data_';
+
+function saveGameData() {
+  localStorage.setItem(STORAGE_PREFIX + currentGame, document.getElementById('rawData').value);
+}
+
+function getSavedGameData() {
+  return localStorage.getItem(STORAGE_PREFIX + currentGame);
+}
 
 const SPRING = [
   [new Date(2025, 0, 28), new Date(2025, 1, 6)],
@@ -773,239 +736,74 @@ function renderStats(stats) {
 }
 
 /* ============================================================
- * 落脚习惯统计（当前位 → 下一期分布）
+ * 数字遗漏统计：每个数字的总遗漏与分位置遗漏
  * ============================================================ */
-let globalLanding = null;
+function computeOmission(rawRows) {
+  const data = mergeRows(rawRows);
+  const curAll = new Array(10).fill(0), prevAll = new Array(10).fill(0);
+  const curPos = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+  const prevPos = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
 
-function computeLandingSeq() {
-  const seq = { bai: [], shi: [], ge: [] };
-  for (const r of globalRows) {
-    if (r.actual === null || r.actual === undefined) continue;
-    seq.bai.push(r.poss[0]);
-    seq.shi.push(r.poss[1]);
-    seq.ge.push(r.poss[2]);
-  }
-  return seq;
-}
-
-function landingN(elem) {
-  const v = parseInt(elem.value, 10);
-  return (v && v > 0) ? v : 0; // 0 = 全部
-}
-
-/* 组合打法常量 */
-const MIN_MATCH = 5;    // 序列匹配最小样本，不足则自动降级序列长度
-const SIG_MIN_N = 10;   // 显著性检验所需最小样本
-const ALPHA = 0.10;     // 显著性阈值（单尾）
-
-// 二项分布累积分布 P(X <= k)，n 为样本数，p 为均匀期望概率
-function binomLessEq(k, n, p) {
-  if (k < 0) return 0;
-  if (k >= n) return 1;
-  const q = 1 - p;
-  let term = Math.pow(q, n), sum = term;
-  for (let i = 1; i <= k; i++) {
-    term = term * (n - i + 1) / i * (p / q);
-    sum += term;
-  }
-  return Math.min(1, sum);
-}
-
-// 在 full 序列中找所有与 pattern 严格连续相等的位置，统计各自"下一期"落脚分布
-function matchPatternNext(full, pattern) {
-  const L = pattern.length, total = full.length;
-  const dist = new Array(10).fill(0);
-  let base = 0;
-  for (let i = L - 1; i < total - 1; i++) {
-    let ok = true;
-    for (let k = 0; k < L; k++) if (full[i - L + 1 + k] !== pattern[k]) { ok = false; break; }
-    if (ok) { base++; dist[full[i + 1]]++; }
-  }
-  return { base, dist };
-}
-
-/* 分析强度：宽松=频率高低位；严格=二项显著性检验 */
-let globalStrict = false;
-
-function analyzeDist(base, dist) {
-  const exc = [], hot = [];
-  if (base < 1) return { exc, hot };
-  if (globalStrict) {
-    if (base < SIG_MIN_N) return { exc, hot };
+  for (const s of data) {
+    const d = [s.charCodeAt(0) - 48, s.charCodeAt(1) - 48, s.charCodeAt(2) - 48];
     for (let j = 0; j < 10; j++) {
-      if (binomLessEq(dist[j], base, 0.1) <= ALPHA) exc.push(j);
-      if (1 - binomLessEq(dist[j] - 1, base, 0.1) <= ALPHA) hot.push(j);
+      if (d[0] === j || d[1] === j || d[2] === j) {
+        prevAll[j] = curAll[j];
+        curAll[j] = 0;
+      } else {
+        curAll[j]++;
+      }
+      for (let fx = 0; fx < 3; fx++) {
+        if (d[fx] === j) {
+          prevPos[fx][j] = curPos[fx][j];
+          curPos[fx][j] = 0;
+        } else {
+          curPos[fx][j]++;
+        }
+      }
     }
-  } else {
-    if (base < 3) return { exc, hot };  // 宽松档也要求至少3个样本
-    let minF = Infinity, maxF = -1, minI = 0, maxI = 0;
-    for (let j = 0; j < 10; j++) {
-      if (dist[j] < minF) { minF = dist[j]; minI = j; }
-      if (dist[j] > maxF) { maxF = dist[j]; maxI = j; }
-    }
-    exc.push(minI);
-    if (maxF > 0) hot.push(maxI);
   }
-  return { exc, hot };
+  return { curAll, prevAll, curPos, prevPos };
 }
 
-function renderLandingBody(key) {
-  const seq = globalLanding[key];
-  const summary = document.getElementById('ls_' + key);
-  const body = document.getElementById('lb_' + key);
-  if (!seq || !body) return;
+function renderOmission(rawRows) {
+  const box = document.getElementById('omitGrid');
+  if (!box) return;
+  const { curAll, prevAll, curPos, prevPos } = computeOmission(rawRows);
+  const cols = [
+    { tag: '总', name: '总遗漏', data: curAll, prev: prevAll },
+    { tag: '百位', name: '百位遗漏', data: curPos[0], prev: prevPos[0] },
+    { tag: '十位', name: '十位遗漏', data: curPos[1], prev: prevPos[1] },
+    { tag: '个位', name: '个位遗漏', data: curPos[2], prev: prevPos[2] }
+  ];
 
-  const sampleN = landingN(document.getElementById('ln_' + key));
-  let wantL = parseInt(document.getElementById('llen_' + key).value, 10);
-  if (!(wantL >= 1 && wantL <= 3)) wantL = 2;
-
-  const full = sampleN > 0 ? seq.slice(-sampleN) : seq.slice();
-  const total = full.length;
-  if (!total) return;
-
-  // 自适应序列长度：匹配样本不足则降级
-  let L = Math.min(wantL, Math.max(1, total - 1));
-  let base = 0, dist = new Array(10).fill(0), pattern = null;
-  for (let tryL = L; tryL >= 1; tryL--) {
-    const p = full.slice(-tryL);
-    const r = matchPatternNext(full, p);
-    if (r.base >= MIN_MATCH || tryL === 1) { base = r.base; dist = r.dist; pattern = p; L = tryL; break; }
+  // 目前遗漏最高的数字
+  const topBox = document.getElementById('omitTop');
+  if (topBox) {
+    const parts = cols.map(c => {
+      const top = c.data.indexOf(Math.max(...c.data));
+      return `${c.tag} ${top}（${c.data[top]}期）`;
+    });
+    topBox.textContent = '目前遗漏最高：' + parts.join(' · ');
   }
-
-  // 分析强度（宽松/严格）
-  const analysis = analyzeDist(base, dist);
-  const signifLow = new Array(10).fill(false);
-  const signifHigh = new Array(10).fill(false);
-  for (const j of analysis.exc) signifLow[j] = true;
-  for (const j of analysis.hot) signifHigh[j] = true;
-
-  const scope = sampleN > 0 ? `最近${Math.min(sampleN, total)}期` : `全部${total}期`;
-  const patTxt = pattern.map(v => v + '位').join('→');
-  const excList = analysis.exc, hotList = analysis.hot;
-  const isStrict = globalStrict;
-  const excTxt = excList.length
-    ? `排除→${excList.map(j => j + '位').join('/')}`
-    : (isStrict ? '无显著排除位' : '样本不足');
-  const hotTxt = hotList.length
-    ? `热点→${hotList.map(j => j + '位').join('/')}`
-    : (isStrict ? '无显著热点' : '');
-  summary.innerHTML = `${isStrict ? '[严格]' : '[宽松]'} 形态[${patTxt}](${L}期) · ${scope} · 样本${base}个 · <span class="exc">${excTxt}</span> · <span class="hot">${hotTxt}</span>`;
 
   let html = '';
-  for (let j = 0; j < 10; j++) {
-    const pct = base > 0 ? Math.round(dist[j] / base * 100) : 0;
-    let cls = 'lc-cell';
-    let mark = '';
-    if (signifLow[j]) { cls += ' exclude'; mark = '排'; }
-    else if (signifHigh[j]) { cls += ' hot'; mark = '热'; }
-    html += `<div class="${cls}"><div class="p">${j}位</div><div class="n">${dist[j]}</div><div class="r">${pct}%${mark}</div></div>`;
-  }
-  body.innerHTML = html;
-}
-
-function renderLanding() {
-  const grid = document.getElementById('landingGrid');
-  if (!grid || !globalLanding) return;
-  if (!grid.dataset.init) {
-    const defs = [['bai', '百位'], ['shi', '十位'], ['ge', '个位']];
-    let html = '';
-    for (const [key, label] of defs) {
-      html += `<div class="landing-card ${key}">`;
-      html += `<div class="lc-head"><span class="lc-tag">${label}</span><span>当前落脚</span><b class="lc-cur" id="lc_${key}">—</b><span style="flex:1"></span><span>序列</span><select id="llen_${key}" onchange="renderLandingBody('${key}')">`;
-      for (let n = 1; n <= 3; n++) html += `<option value="${n}"${n === 2 ? ' selected' : ''}>${n}期</option>`;
-      html += `</select><span>样本期数</span><input id="ln_${key}" type="number" min="1" placeholder="全部" onchange="renderLandingBody('${key}')"></div>`;
-      html += `<div class="lc-summary" id="ls_${key}"></div>`;
-      html += `<div class="lc-grid" id="lb_${key}"></div>`;
-      html += `<div class="lc-note">红=排除位 · 绿=热点位</div>`;
-      html += `</div>`;
-    }
-    grid.innerHTML = html;
-    grid.dataset.init = '1';
-  }
-  for (const key of ['bai', 'shi', 'ge']) {
-    const seq = globalLanding[key];
-    const cur = document.getElementById('lc_' + key);
-    if (cur && seq.length) cur.textContent = seq[seq.length - 1] + '位';
-    renderLandingBody(key);
-  }
-}
-
-/* ============================================================
- * 历史回测战绩（逐期对错）
- * ============================================================ */
-let globalBacktest = null;
-
-function backtestSeq(seq, wantL) {
-  const M = seq.length;
-  const warmup = 24;
-  const rows = [];
-  for (let t = warmup; t < M - 1; t++) {
-    const win = seq.slice(0, t + 1); // 只用当期及之前的数据
-    const y = seq[t + 1];            // 预测目标
-    let base = 0, dist = new Array(10).fill(0), pattern = null;
-    for (let tryL = wantL; tryL >= 1; tryL--) {
-      const p = win.slice(-tryL);
-      const r = matchPatternNext(win, p);
-      if (r.base >= MIN_MATCH || tryL === 1) { base = r.base; dist = r.dist; pattern = p; break; }
-    }
-    const exc = [];
-    if (base >= 1) {
-      const analysis = analyzeDist(base, dist);
-      for (const j of analysis.exc) exc.push(j);
-    }
-    rows.push({ predIdx: t + 1, y, pattern, base, exc });
-  }
-  return rows;
-}
-
-function computeBacktest() {
-  const defs = { bai: 'llen_bai', shi: 'llen_shi', ge: 'llen_ge' };
-  const want = {};
-  for (const key of ['bai', 'shi', 'ge']) {
-    const el = document.getElementById(defs[key]);
-    let v = el ? parseInt(el.value, 10) : 2;
-    if (!(v >= 1 && v <= 3)) v = 2;
-    want[key] = v;
-  }
-  globalBacktest = {
-    bai: backtestSeq(globalLanding.bai, want.bai),
-    shi: backtestSeq(globalLanding.shi, want.shi),
-    ge: backtestSeq(globalLanding.ge, want.ge)
-  };
-  globalBacktestWant = want;
-}
-
-function renderBacktest() {
-  const box = document.getElementById('backtestBody');
-  if (!box || !globalBacktest) return;
-  const n = globalBacktest.bai.length;
-  const labels = { bai: '百', shi: '十', ge: '个' };
-  let html = '';
-  for (let i = 0; i < n; i++) {
-    const parts = [];
-    for (const key of ['bai', 'shi', 'ge']) {
-      const row = globalBacktest[key][i];
-      const lb = labels[key];
-      const excTxt = row.exc.length ? `<span class="bt-exc">${row.exc.join(',')}</span>` : `<span class="bt-none">无</span>`;
-      let mark;
-      if (!row.exc.length) mark = `<span class="bt-none">·</span>`;
-      else if (row.exc.includes(row.y)) mark = `<span class="bt-no">✗</span>`;
-      else mark = `<span class="bt-ok">✓</span>`;
-      parts.push(`${lb}排${excTxt}落<span class="bt-y">${row.y}</span>${mark}`);
-    }
-    const dateRow = globalRows[globalBacktest.bai[i].predIdx];
-    const date = dateRow ? dateRow.date : '';
-    html += `<div class="term-line bt-line">${parts.join(' ')} <span class="bt-glass">${date}</span></div>`;
+  for (const c of cols) {
+    const order = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => (c.data[b] - c.data[a]) || (a - b));
+    const max = Math.max(...c.data) || 1;
+    html += `<div class="omit-card"><h3>${c.name}</h3>`;
+    order.forEach((j, i) => {
+      const v = c.data[j];
+      const pct = v > 0 ? Math.max(v / max * 100, 6) : 0;
+      const cls = 'omit-row' + (v === 0 ? ' neg' : (i === 0 ? ' top' : ''));
+      const shown = v === 0 ? -c.prev[j] : v;
+      html += `<div class="${cls}"><span class="d">${j}</span>` +
+              `<span class="bar"><i style="width:${pct}%"></i></span>` +
+              `<span class="v">${shown}</span></div>`;
+    });
+    html += '</div>';
   }
   box.innerHTML = html;
-  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
-}
-
-function setMode(v) {
-  globalStrict = (v === 'strict');
-  for (const key of ['bai', 'shi', 'ge']) renderLandingBody(key);
-  computeBacktest();
-  renderBacktest();
 }
 
 /* ============================================================
@@ -1029,12 +827,10 @@ function runAnalysis() {
   globalParams = params;
   const { results, stats } = runAnalysisCore(rows, params);
   globalRows = results; globalStats = stats;
-  globalLanding = computeLandingSeq();
+  saveGameData();
   renderHistory(results);
   renderStats(stats);
-  renderLanding();
-  computeBacktest();
-  renderBacktest();
+  renderOmission(rows);
 }
 
 function toggleData() {
@@ -1042,7 +838,8 @@ function toggleData() {
 }
 
 function loadSample() {
-  document.getElementById('rawData').value = GAMES[currentGame].sample.map(r => r.join(',')).join('\n');
+  const saved = getSavedGameData();
+  document.getElementById('rawData').value = saved || GAMES[currentGame].sample.map(r => r.join(',')).join('\n');
 }
 
 /* 切换玩法：联动标题、Logo、接口类型、样本数据，并重新运行分析 */
@@ -1146,7 +943,6 @@ async function autoUpdate() {
 window.runAnalysis = runAnalysis;
 window.toggleData = toggleData;
 window.autoUpdate = autoUpdate;
-window.setMode = setMode;
 window.switchGame = switchGame;
 
 document.addEventListener('DOMContentLoaded', function() {
