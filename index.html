@@ -99,6 +99,40 @@
   .game-switch button:hover { color: var(--text); }
   .game-switch button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,140,255,0.3); }
 
+  /* ===== 分析模式切换 ===== */
+  .mode-switch {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .mode-switch button {
+    padding: 5px 14px; border: none; background: transparent; color: var(--text-dim);
+    cursor: pointer; border-radius: 6px; font-size: 13px; font-weight: 600;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .mode-switch button:hover { color: var(--text); }
+  .mode-switch button.on { background: #7c5cff; color: #fff; box-shadow: 0 2px 8px rgba(124,92,255,0.3); }
+
+  /* 模式2 意向码区域样式 */
+  .aim-line {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 7px 12px; font-family: var(--mono); font-size: 13px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .aim-line .open { font-weight: 700; letter-spacing: 1px; }
+  .aim-line .open.gt { color: var(--green); }
+  .aim-line .kill { color: var(--amber); font-weight: 600; }
+  .aim-line .kill-mark { letter-spacing: 2px; }
+  .aim-line .aim-mark { letter-spacing: 2px; }
+  .aim-line .aim-code { letter-spacing: 1px; }
+  .aim-line .aim-code .red { color: var(--red); font-weight: 700; }
+  .aim-line .cover { color: var(--green); }
+  .aim-suffix {
+    padding: 10px 12px; font-family: var(--mono); font-size: 13px; color: var(--text-dim);
+    border-top: 1px solid var(--border);
+  }
+  .aim-suffix .kill { color: var(--amber); font-weight: 600; }
+  .aim-suffix .aim { color: var(--accent-2); font-weight: 600; }
+
   /* ===== Data panel ===== */
   .data-panel {
     display: none; background: var(--card); border: 1px solid var(--border);
@@ -203,8 +237,14 @@
   .omit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .omit-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
   .omit-card h3 { font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.5px; margin-bottom: 8px; }
+  .omit-rows { }
+  .omit-card.cols-3 .omit-rows { column-count: 3; column-gap: 12px; }
+  .omit-card.cols-3 .omit-row { break-inside: avoid; gap: 6px; padding: 4px 0; }
+  .omit-card.cols-3 .omit-row .d { min-width: 14px; font-size: 13px; }
+  .omit-card.cols-3 .omit-row .v { min-width: 30px; font-size: 13px; }
+  .omit-card.cols-3 .omit-row .bar { height: 6px; border-radius: 3px; }
   .omit-row { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
-  .omit-row .d { width: 18px; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent-2); text-align: center; }
+  .omit-row .d { min-width: 18px; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent-2); text-align: center; }
   .omit-row .bar { flex: 1; height: 8px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
   .omit-row .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
   .omit-row .v { min-width: 40px; text-align: right; white-space: nowrap; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--text); }
@@ -274,6 +314,10 @@
         <button data-game="fcsd" class="on" onclick="switchGame('fcsd')">福彩3D</button>
         <button data-game="pls" onclick="switchGame('pls')">排列三</button>
       </div>
+      <div class="mode-switch" id="modeSwitch">
+        <button data-mode="sort" class="on" onclick="switchMode('sort')">排序分析</button>
+        <button data-mode="aim" onclick="switchMode('aim')">意向码杀数</button>
+      </div>
       <button class="btn primary" onclick="runAnalysis()">运行分析</button>
       <button class="btn accent" onclick="autoUpdate()" id="updateBtn">更新数据</button>
       <button class="btn" onclick="toggleData()">数据</button>
@@ -285,23 +329,44 @@
     <div class="hint">每行一期或多期号码，逗号或空格分隔；点「运行分析」生效。</div>
   </div>
 
-  <!-- 历史记录 -->
-  <div class="section-title"><span class="dot"></span>历史回溯记录</div>
-  <div class="legend">
-    <span><span class="sw red"></span>红色数字 = 实际开出，但不在「最大遗漏位」</span>
-    <span><span class="sw green"></span>绿色数字 = 实际开出，且正好命中「最大遗漏位」</span>
+  <!-- ========== 模式1：排序分析 ========== -->
+  <div id="sortPanel">
+    <!-- 历史记录 -->
+    <div class="section-title"><span class="dot"></span>历史回溯记录</div>
+    <div class="legend">
+      <span><span class="sw red"></span>红色数字 = 实际开出，但不在「最大遗漏位」</span>
+      <span><span class="sw green"></span>绿色数字 = 实际开出，且正好命中「最大遗漏位」</span>
+    </div>
+    <div class="term-wrap" id="historyBody"></div>
+
+    <!-- 底部统计 -->
+    <div class="section-title"><span class="dot"></span>位置命中统计</div>
+    <div class="term-wrap" id="statsBody"></div>
+
+    <!-- 数字遗漏统计 -->
+    <div class="section-title"><span class="dot"></span>数字遗漏统计（目前遗漏期数）</div>
+    <div class="omit-top" id="omitTop"></div>
+    <div class="omit-grid" id="omitGrid"></div>
+    <div class="omit-note">按目前遗漏从高到低排列，条形越长遗漏越久；高亮为该列遗漏最高；遗漏为 0 时以负数显示上一次遗漏期数（如 -8）。</div>
+
+    <!-- 和值/和尾遗漏统计 -->
+    <div class="section-title"><span class="dot"></span>和值与和尾遗漏（目前遗漏期数）</div>
+    <div class="omit-top" id="sumOmitTop"></div>
+    <div class="omit-grid" id="sumOmitGrid"></div>
+    <div class="omit-note">总和值 = 百+十+个（0–27）；和尾 = 两数之和取个位（0–9）。排序、条形与高亮规则同上。</div>
   </div>
-  <div class="term-wrap" id="historyBody"></div>
 
-  <!-- 底部统计 -->
-  <div class="section-title"><span class="dot"></span>位置命中统计</div>
-  <div class="term-wrap" id="statsBody"></div>
-
-  <!-- 数字遗漏统计 -->
-  <div class="section-title"><span class="dot"></span>数字遗漏统计（目前遗漏期数）</div>
-  <div class="omit-top" id="omitTop"></div>
-  <div class="omit-grid" id="omitGrid"></div>
-  <div class="omit-note">按目前遗漏从高到低排列，条形越长遗漏越久；高亮为该列遗漏最高；遗漏为 0 时以负数显示上一次遗漏期数（如 -8）。</div>
+  <!-- ========== 模式2：意向码 + 杀数 + 组三 ========== -->
+  <div id="aimPanel" style="display:none;">
+    <div class="section-title"><span class="dot"></span>意向码 · 杀数 · 组三标记</div>
+    <div class="legend">
+      <span><span class="sw green"></span>绿色 = 组三号码</span>
+      <span><span class="sw amber"></span>杀数（上一期推算出的3个独立杀号）</span>
+      <span><span class="sw red"></span>意向码中与开奖号重复的数字</span>
+    </div>
+    <div class="term-wrap" id="aimHistoryBody"></div>
+    <div class="aim-suffix" id="aimSuffix"></div>
+  </div>
 
   <footer>数据仅供研究参考 · 算法逻辑严格还原原始 Python 脚本</footer>
 </div>
@@ -457,6 +522,7 @@ const GAMES = {
   pls:  { name: '排列三',  shortName: '排', logo: 'P3', apiType: 'pls',  sample: SAMPLE_DATA_PLS,  startDate: new Date(2025, 4, 13) }
 };
 let currentGame = 'fcsd';
+let currentMode = 'sort';  // 'sort' = 排序分析 | 'aim' = 意向码杀数
 
 /* 本地持久化：按玩法分别保存号码数据，刷新或关闭页面后仍保留 */
 const STORAGE_PREFIX = 'lottery3d_data_';
@@ -766,19 +832,10 @@ function computeOmission(rawRows) {
   return { curAll, prevAll, curPos, prevPos };
 }
 
-function renderOmission(rawRows) {
-  const box = document.getElementById('omitGrid');
+function renderOmissionCards(boxId, cols, topId) {
+  const box = document.getElementById(boxId);
   if (!box) return;
-  const { curAll, prevAll, curPos, prevPos } = computeOmission(rawRows);
-  const cols = [
-    { tag: '总', name: '总遗漏', data: curAll, prev: prevAll },
-    { tag: '百位', name: '百位遗漏', data: curPos[0], prev: prevPos[0] },
-    { tag: '十位', name: '十位遗漏', data: curPos[1], prev: prevPos[1] },
-    { tag: '个位', name: '个位遗漏', data: curPos[2], prev: prevPos[2] }
-  ];
-
-  // 目前遗漏最高的数字
-  const topBox = document.getElementById('omitTop');
+  const topBox = topId ? document.getElementById(topId) : null;
   if (topBox) {
     const parts = cols.map(c => {
       const top = c.data.indexOf(Math.max(...c.data));
@@ -789,9 +846,13 @@ function renderOmission(rawRows) {
 
   let html = '';
   for (const c of cols) {
-    const order = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => (c.data[b] - c.data[a]) || (a - b));
+    const len = c.data.length;
+    const order = [];
+    for (let j = 0; j < len; j++) order.push(j);
+    order.sort((a, b) => (c.data[b] - c.data[a]) || (a - b));
     const max = Math.max(...c.data) || 1;
-    html += `<div class="omit-card"><h3>${c.name}</h3>`;
+    const cardCls = 'omit-card' + (c.cols ? ` cols-${c.cols}` : '');
+    html += `<div class="${cardCls}"><h3>${c.name}</h3><div class="omit-rows">`;
     order.forEach((j, i) => {
       const v = c.data[j];
       const pct = v > 0 ? Math.max(v / max * 100, 6) : 0;
@@ -801,9 +862,53 @@ function renderOmission(rawRows) {
               `<span class="bar"><i style="width:${pct}%"></i></span>` +
               `<span class="v">${shown}</span></div>`;
     });
-    html += '</div>';
+    html += '</div></div>';
   }
   box.innerHTML = html;
+}
+
+function renderOmission(rawRows) {
+  const { curAll, prevAll, curPos, prevPos } = computeOmission(rawRows);
+  const cols = [
+    { tag: '总', name: '总遗漏', data: curAll, prev: prevAll },
+    { tag: '百位', name: '百位遗漏', data: curPos[0], prev: prevPos[0] },
+    { tag: '十位', name: '十位遗漏', data: curPos[1], prev: prevPos[1] },
+    { tag: '个位', name: '个位遗漏', data: curPos[2], prev: prevPos[2] }
+  ];
+  renderOmissionCards('omitGrid', cols, 'omitTop');
+}
+
+/* ============================================================
+ * 和值 / 和尾遗漏：总和值(0-27)、百十和尾、百个和尾、十个和尾(各0-9)
+ * ============================================================ */
+function computeSumOmission(rawRows) {
+  const data = mergeRows(rawRows);
+  function scan(fn, len) {
+    const cur = new Array(len).fill(0), prev = new Array(len).fill(0);
+    for (const s of data) {
+      const d = [s.charCodeAt(0) - 48, s.charCodeAt(1) - 48, s.charCodeAt(2) - 48];
+      const v = fn(d);
+      for (let j = 0; j < len; j++) {
+        if (j === v) { prev[j] = cur[j]; cur[j] = 0; }
+        else cur[j]++;
+      }
+    }
+    return { cur, prev };
+  }
+  const s0 = scan(d => d[0] + d[1] + d[2], 28);
+  const s1 = scan(d => (d[0] + d[1]) % 10, 10);
+  const s2 = scan(d => (d[0] + d[2]) % 10, 10);
+  const s3 = scan(d => (d[1] + d[2]) % 10, 10);
+  return [
+    { tag: '总和', name: '总和值遗漏', data: s0.cur, prev: s0.prev, cols: 3 },
+    { tag: '百十', name: '百十位和尾遗漏', data: s1.cur, prev: s1.prev },
+    { tag: '百个', name: '百个位和尾遗漏', data: s2.cur, prev: s2.prev },
+    { tag: '十个', name: '十个位和尾遗漏', data: s3.cur, prev: s3.prev }
+  ];
+}
+
+function renderSumOmission(rawRows) {
+  renderOmissionCards('sumOmitGrid', computeSumOmission(rawRows), 'sumOmitTop');
 }
 
 /* ============================================================
@@ -819,18 +924,185 @@ function getParams() {
   };
 }
 
+/* ============================================================
+ * 模式2：意向码 + 杀数 + 组三标记
+ * ============================================================ */
+function isGroupThreeAim(code) {
+  const s = new Set(code.split(''));
+  return s.size === 2;
+}
+function getSpanAim(code) {
+  const nums = code.split('').map(Number);
+  return Math.max(...nums) - Math.min(...nums);
+}
+function getKillNumsAim(code) {
+  const h = +code[0], t = +code[1], u = +code[2];
+  const sp = getSpanAim(code);
+  return [(sp + h + t) % 10, (sp + h + u) % 10, (sp + t + u) % 10];
+}
+function checkSingleKillAim(killList, targetCode) {
+  const digits = targetCode.split('').map(Number);
+  return killList.map(n => digits.includes(n) ? '❌' : '✅').join('');
+}
+function calcIntentionAim(three) {
+  const h = three.map(s => +s[0]);
+  const t = three.map(s => +s[1]);
+  const u = three.map(s => +s[2]);
+  const g1 = `${(h[0]+h[1]+h[2])%10}${(t[0]+t[1]+t[2])%10}${(u[0]+u[1]+u[2])%10}`;
+  const g2 = `${Math.abs(h[0]-h[1]-h[2])%10}${Math.abs(t[0]-t[1]-t[2])%10}${Math.abs(u[0]-u[1]-u[2])%10}`;
+  const g3Val = (h[2]*4 + t[2]*9 + u[2]*9 + 3) * 0.9;
+  const g3 = Math.round(g3Val * 10) / 10;
+  let g3Out;
+  if (Number.isInteger(g3)) g3Out = String(g3);
+  else g3Out = String(g3).replace('.', '');
+  return `${g1}-${g2}-${g3Out}`;
+}
+function getMarkAndRedAim(cfgCode, aimCode) {
+  const setCfg = new Set(cfgCode.split(''));
+  const [g1, g2, g3] = aimCode.split('-');
+  const g3Str = String(g3);
+  const m1 = [...setCfg].some(d => g1.includes(d)) ? '✅' : '❌';
+  const m2 = [...setCfg].some(d => g2.includes(d)) ? '✅' : '❌';
+  const m3 = [...setCfg].some(d => g3Str.includes(d)) ? '✅' : '❌';
+  const mark = m1 + m2 + m3;
+  const redNum = (text, numSet) => {
+    let res = '';
+    for (const ch of text) {
+      res += numSet.has(ch) ? `<span class="red">${ch}</span>` : ch;
+    }
+    return res;
+  };
+  const g1Red = redNum(g1, setCfg);
+  const g2Red = redNum(g2, setCfg);
+  const g3Red = redNum(g3Str, setCfg);
+  const redAim = `${g1Red}-${g2Red}-${g3Red}`;
+  return { mark, redAim };
+}
+
+function runAimAnalysis(rawRows) {
+  const rawData = mergeRows(rawRows);
+  const totalLen = rawData.length;
+  const results = [];
+  let latestAimCode = '';
+
+  for (let i = 0; i < totalLen - 2; i++) {
+    const three = rawData.slice(i, i + 3);
+    const codeOrigin = calcIntentionAim(three);
+
+    if (i + 3 < totalLen) {
+      const nowCode = rawData[i + 3];
+      const isGT = isGroupThreeAim(nowCode);
+      const prevCode = rawData[i + 2];
+      const killList = getKillNumsAim(prevCode);
+      const killStr = killList.join('');
+      const killMark = checkSingleKillAim(killList, nowCode);
+      const { mark: aimMark, redAim } = getMarkAndRedAim(nowCode, codeOrigin);
+
+      const openDigitSet = new Set(nowCode.split(''));
+      const aimAllDigit = new Set(codeOrigin.replace(/-/g, '').split(''));
+      const fullCover = [...openDigitSet].every(d => aimAllDigit.has(d));
+
+      results.push({ nowCode, isGT, killStr, killMark, aimMark, redAim, fullCover });
+    } else {
+      latestAimCode = codeOrigin;
+    }
+  }
+
+  const latestCode = rawData[rawData.length - 1];
+  const latestKill = getKillNumsAim(latestCode);
+  const latestKillStr = latestKill.join('');
+
+  return { results, latestKillStr, latestAimCode };
+}
+
+function renderAimHistory(aimData) {
+  const box = document.getElementById('aimHistoryBody');
+  const suffix = document.getElementById('aimSuffix');
+  const { results, latestKillStr, latestAimCode } = aimData;
+
+  let html = '';
+  results.forEach(r => {
+    const openClass = r.isGT ? 'open gt' : 'open';
+    const coverTag = r.fullCover ? ' <span class="cover">✅</span>' : '';
+    html += `<div class="aim-line">
+      <span>开</span><span class="${openClass}">${r.nowCode}</span>
+      <span>杀</span><span class="kill">${r.killStr}</span>
+      <span class="kill-mark">${r.killMark}</span>
+      <span class="aim-mark">${r.aimMark}</span>
+      <span class="aim-code">${r.redAim}</span>${coverTag}
+    </div>`;
+  });
+  box.innerHTML = html;
+  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+
+  suffix.innerHTML = `      杀<span class="kill">${latestKillStr}</span>               <span class="aim">${latestAimCode}</span>`;
+}
+
+/* 分析模式本地持久化：刷新或关闭页面后保留上次选择 */
+const MODE_STORAGE_KEY = 'lottery3d_analysis_mode';
+function saveAnalysisMode() {
+  try { localStorage.setItem(MODE_STORAGE_KEY, currentMode); } catch (e) {}
+}
+function loadAnalysisMode() {
+  try {
+    const m = localStorage.getItem(MODE_STORAGE_KEY);
+    if (m === 'sort' || m === 'aim') return m;
+  } catch (e) {}
+  return 'sort';
+}
+function applyModeUI(mode) {
+  document.querySelectorAll('#modeSwitch button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+  });
+  document.getElementById('sortPanel').style.display = (mode === 'sort') ? '' : 'none';
+  document.getElementById('aimPanel').style.display = (mode === 'aim') ? '' : 'none';
+}
+
+/* 数据更新后，两个模式都重新计算渲染，最后停留在用户当前选择的模式 */
+function refreshAllModes() {
+  const saved = currentMode;
+  // 先跑排序模式（计算+渲染）
+  currentMode = 'sort';
+  runAnalysis();
+  // 再跑意向码模式（计算+渲染）
+  currentMode = 'aim';
+  runAnalysis();
+  // 恢复到用户当前选择的模式并正确显示面板
+  currentMode = saved;
+  applyModeUI(saved);
+}
+
+/* 切换分析模式：排序分析 / 意向码杀数 */
+function switchMode(mode) {
+  if (mode === currentMode) return;
+  currentMode = mode;
+  saveAnalysisMode();
+  applyModeUI(mode);
+  // 切换后重新运行分析（数据已在 rawData）
+  runAnalysis();
+}
+
 function runAnalysis() {
   const text = document.getElementById('rawData').value;
   const rows = parseInput(text);
   if (!rows.length) { alert('请输入有效数据'); return; }
-  const params = getParams();
-  globalParams = params;
-  const { results, stats } = runAnalysisCore(rows, params);
-  globalRows = results; globalStats = stats;
   saveGameData();
-  renderHistory(results);
-  renderStats(stats);
-  renderOmission(rows);
+
+  if (currentMode === 'aim') {
+    // 模式2：意向码 + 杀数 + 组三
+    const aimData = runAimAnalysis(rows);
+    renderAimHistory(aimData);
+  } else {
+    // 模式1：排序分析
+    const params = getParams();
+    globalParams = params;
+    const { results, stats } = runAnalysisCore(rows, params);
+    globalRows = results; globalStats = stats;
+    renderHistory(results);
+    renderStats(stats);
+    renderOmission(rows);
+    renderSumOmission(rows);
+  }
 }
 
 function toggleData() {
@@ -928,7 +1200,8 @@ async function autoUpdate() {
     }
     document.getElementById('rawData').value = lines.join('\n');
 
-    runAnalysis();
+    // 数据更新后，两个模式都重新计算渲染，最后停留在用户当前选择的模式
+    refreshAllModes();
     const summary = fresh.slice(-3).map(s => s.slice(0, 3)).join('、');
     btn.textContent = old;
     btn.classList.remove('active');
@@ -946,6 +1219,9 @@ window.autoUpdate = autoUpdate;
 window.switchGame = switchGame;
 
 document.addEventListener('DOMContentLoaded', function() {
+  // 恢复上次选择的分析模式（刷新/关闭页面后不回到默认）
+  currentMode = loadAnalysisMode();
+  applyModeUI(currentMode);
   loadSample();
   runAnalysis();
 });
