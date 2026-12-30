@@ -115,23 +115,23 @@
   /* 模式2 意向码区域样式 */
   .aim-line {
     display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
-    padding: 7px 12px; font-family: var(--mono); font-size: 13px;
+    padding: 4px 12px; font-family: var(--mono); font-size: 9px; line-height: 1.2;
     border-bottom: 1px solid var(--border-soft);
   }
   .aim-line .grp { display: inline-flex; align-items: center; gap: 0; }
   .aim-line .lbl { color: var(--text-dim); }
-  .aim-line .open { font-weight: 700; letter-spacing: 2px; }
+  .aim-line .open { font-weight: 700; letter-spacing: 0.5px; }
   .aim-line .open.gt { color: var(--green); }
-  .aim-line .kill-num { color: var(--text); font-weight: 600; letter-spacing: 2px; }
-  .aim-line .marks { letter-spacing: 1px; }
+  .aim-line .kill-num { color: var(--text); font-weight: 600; letter-spacing: 0.5px; }
+  .aim-line .marks { letter-spacing: 0; }
   .aim-line .marks .good { color: var(--green); font-weight: 700; }
   .aim-line .marks .bad { color: var(--red); font-weight: 700; }
-  .aim-line .aim-code { letter-spacing: 2px; color: var(--text); }
+  .aim-line .aim-code { letter-spacing: 0.5px; color: var(--text); }
   .aim-line .aim-code .red { color: var(--red); font-weight: 700; }
   .aim-line .cover { color: var(--green); font-weight: 700; }
   .aim-suffix {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 10px 12px; font-family: var(--mono); font-size: 13px; color: var(--text-dim);
+    padding: 6px 12px; font-family: var(--mono); font-size: 9px; line-height: 1.2; color: var(--text-dim);
     border-top: 1px solid var(--border);
   }
   .aim-suffix .kill { color: var(--text); font-weight: 600; }
@@ -360,11 +360,11 @@
     <div class="omit-grid" id="omitGrid"></div>
     <div class="omit-note">按目前遗漏从高到低排列，条形越长遗漏越久；高亮为该列遗漏最高；遗漏为 0 时以负数显示上一次遗漏期数（如 -8）。</div>
 
-    <!-- 和值/和尾遗漏统计 -->
-    <div class="section-title"><span class="dot"></span>和值与和尾遗漏（目前遗漏期数）</div>
+    <!-- 和尾遗漏统计 -->
+    <div class="section-title"><span class="dot"></span>和尾遗漏（目前遗漏期数）</div>
     <div class="omit-top" id="sumOmitTop"></div>
     <div class="omit-grid" id="sumOmitGrid"></div>
-    <div class="omit-note">总和值 = 百+十+个（0–27）；和尾 = 两数之和取个位（0–9）。排序、条形与高亮规则同上。</div>
+    <div class="omit-note">和尾 = 两数之和取个位（0–9），分百十位、百个位、十个位三种。排序、条形与高亮规则同上。</div>
   </div>
 
   <!-- ========== 模式2：意向码 + 杀数 + 组三 ========== -->
@@ -913,7 +913,7 @@ function renderOmission(rawRows) {
 }
 
 /* ============================================================
- * 和值 / 和尾遗漏：总和值(0-27)、百十和尾、百个和尾、十个和尾(各0-9)
+ * 和尾遗漏：百十和尾、百个和尾、十个和尾(各0-9)
  * ============================================================ */
 function computeSumOmission(rawRows) {
   const data = mergeRows(rawRows);
@@ -929,12 +929,10 @@ function computeSumOmission(rawRows) {
     }
     return { cur, prev };
   }
-  const s0 = scan(d => d[0] + d[1] + d[2], 28);
   const s1 = scan(d => (d[0] + d[1]) % 10, 10);
   const s2 = scan(d => (d[0] + d[2]) % 10, 10);
   const s3 = scan(d => (d[1] + d[2]) % 10, 10);
   return [
-    { tag: '总和', name: '总和值遗漏', data: s0.cur, prev: s0.prev, cols: 3 },
     { tag: '百十', name: '百十位和尾遗漏', data: s1.cur, prev: s1.prev },
     { tag: '百个', name: '百个位和尾遗漏', data: s2.cur, prev: s2.prev },
     { tag: '十个', name: '十个位和尾遗漏', data: s3.cur, prev: s3.prev }
