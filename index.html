@@ -114,24 +114,35 @@
 
   /* 模式2 意向码区域样式 */
   .aim-line {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
     padding: 7px 12px; font-family: var(--mono); font-size: 13px;
     border-bottom: 1px solid var(--border-soft);
   }
-  .aim-line .open { font-weight: 700; letter-spacing: 1px; }
+  .aim-line .grp { display: inline-flex; align-items: center; gap: 0; }
+  .aim-line .lbl { color: var(--text-dim); }
+  .aim-line .open { font-weight: 700; letter-spacing: 2px; }
   .aim-line .open.gt { color: var(--green); }
-  .aim-line .kill { color: var(--amber); font-weight: 600; }
-  .aim-line .kill-mark { letter-spacing: 2px; }
-  .aim-line .aim-mark { letter-spacing: 2px; }
-  .aim-line .aim-code { letter-spacing: 1px; }
+  .aim-line .kill-num { color: var(--text); font-weight: 600; letter-spacing: 2px; }
+  .aim-line .marks { letter-spacing: 1px; }
+  .aim-line .marks .good { color: var(--green); font-weight: 700; }
+  .aim-line .marks .bad { color: var(--red); font-weight: 700; }
+  .aim-line .aim-code { letter-spacing: 2px; color: var(--text); }
   .aim-line .aim-code .red { color: var(--red); font-weight: 700; }
-  .aim-line .cover { color: var(--green); }
+  .aim-line .cover { color: var(--green); font-weight: 700; }
   .aim-suffix {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 12px; font-family: var(--mono); font-size: 13px; color: var(--text-dim);
     border-top: 1px solid var(--border);
   }
-  .aim-suffix .kill { color: var(--amber); font-weight: 600; }
-  .aim-suffix .aim { color: var(--accent-2); font-weight: 600; }
+  .aim-suffix .kill { color: var(--text); font-weight: 600; }
+  .aim-suffix .aim { color: var(--text); font-weight: 600; }
+  .aim-suffix .copy-btn {
+    padding: 4px 12px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text-dim); border-radius: 6px; cursor: pointer; font-size: 12px;
+    font-family: inherit; transition: all 0.15s; white-space: nowrap;
+  }
+  .aim-suffix .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  .aim-suffix .copy-btn.done { color: var(--green); border-color: var(--green); }
 
   /* ===== Data panel ===== */
   .data-panel {
@@ -531,8 +542,31 @@ function saveGameData() {
   localStorage.setItem(STORAGE_PREFIX + currentGame, document.getElementById('rawData').value);
 }
 
-function getSavedGameData() {
-  return localStorage.getItem(STORAGE_PREFIX + currentGame);
+function getSavedGameData(game) {
+  return localStorage.getItem(STORAGE_PREFIX + (game || currentGame));
+}
+
+/* 玩法本地持久化：刷新或关闭页面后保留上次玩法 */
+const GAME_STORAGE_KEY = 'lottery3d_game';
+function saveCurrentGame() {
+  try { localStorage.setItem(GAME_STORAGE_KEY, currentGame); } catch (e) {}
+}
+function loadCurrentGame() {
+  try {
+    const g = localStorage.getItem(GAME_STORAGE_KEY);
+    if (GAMES[g]) return g;
+  } catch (e) {}
+  return 'fcsd';
+}
+/* 应用玩法对应的界面：按钮高亮、Logo、标题 */
+function applyGameUI(game) {
+  document.querySelectorAll('#gameSwitch button').forEach(b => {
+    b.classList.toggle('on', b.dataset.game === game);
+  });
+  const cfg = GAMES[game];
+  document.getElementById('logo').textContent = cfg.logo;
+  document.getElementById('brandTitle').textContent = cfg.name + ' 号码走势分析';
+  document.title = cfg.name + ' 号码走势分析';
 }
 
 const SPRING = [
@@ -1020,22 +1054,58 @@ function renderAimHistory(aimData) {
   const suffix = document.getElementById('aimSuffix');
   const { results, latestKillStr, latestAimCode } = aimData;
 
+  // 逐字符给 ❌/✅ 着色：❌ 红，✅ 绿
+  const colorMarks = (str) => [...str]
+    .map(c => c === '❌' ? `<span class="bad">${c}</span>` : `<span class="good">${c}</span>`)
+    .join('');
+
   let html = '';
   results.forEach(r => {
     const openClass = r.isGT ? 'open gt' : 'open';
-    const coverTag = r.fullCover ? ' <span class="cover">✅</span>' : '';
+    const coverTag = r.fullCover ? '<span class="cover">✅</span>' : '';
     html += `<div class="aim-line">
-      <span>开</span><span class="${openClass}">${r.nowCode}</span>
-      <span>杀</span><span class="kill">${r.killStr}</span>
-      <span class="kill-mark">${r.killMark}</span>
-      <span class="aim-mark">${r.aimMark}</span>
+      <span class="grp"><span class="lbl">开</span><span class="${openClass}">${r.nowCode}</span></span>
+      <span class="grp"><span class="lbl">杀</span><span class="kill-num">${r.killStr}</span></span>
+      <span class="marks">${colorMarks(r.killMark)}</span>
+      <span class="marks">${colorMarks(r.aimMark)}</span>
       <span class="aim-code">${r.redAim}</span>${coverTag}
     </div>`;
   });
   box.innerHTML = html;
   requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
 
-  suffix.innerHTML = `      杀<span class="kill">${latestKillStr}</span>               <span class="aim">${latestAimCode}</span>`;
+  // 末行：左侧杀数+意向码，右侧复制按钮
+  suffix.innerHTML = `<span class="aim-text">杀<span class="kill">${latestKillStr}</span>  <span class="aim">${latestAimCode}</span></span>` +
+    `<button class="copy-btn" onclick="copyLatestAim(this)">复制</button>`;
+  // 复制内容：杀数 + 空格 + 意向码，例如 "801 526-960-513"
+  suffix.dataset.copy = `${latestKillStr} ${latestAimCode}`;
+}
+
+/* 复制末行「杀数 + 意向码」到剪贴板 */
+function copyLatestAim(btn) {
+  const text = document.getElementById('aimSuffix').dataset.copy || '';
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    btn.classList.add('done');
+    setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  cb();
 }
 
 /* 分析模式本地持久化：刷新或关闭页面后保留上次选择 */
@@ -1118,15 +1188,8 @@ function loadSample() {
 function switchGame(game) {
   if (!GAMES[game] || game === currentGame) return;
   currentGame = game;
-  const cfg = GAMES[game];
-  // 切换按钮高亮
-  document.querySelectorAll('#gameSwitch button').forEach(b => {
-    b.classList.toggle('on', b.dataset.game === game);
-  });
-  // 品牌文案
-  document.getElementById('logo').textContent = cfg.logo;
-  document.getElementById('brandTitle').textContent = cfg.name + ' 号码走势分析';
-  document.title = cfg.name + ' 号码走势分析';
+  saveCurrentGame();
+  applyGameUI(game);
   // 载入对应样本并重新分析
   loadSample();
   runAnalysis();
@@ -1135,8 +1198,9 @@ function switchGame(game) {
 /* ============================================================
  * 自动更新：从福彩3D公开接口拉取最新开奖，按号码对齐补全缺失数据
  * ============================================================ */
-async function fetchLatestDraws() {
-  const url = 'https://api.huiniao.top/interface/home/lotteryHistory?type=' + GAMES[currentGame].apiType + '&page=1&limit=300';
+async function fetchLatestDraws(game) {
+  const g = game || currentGame;
+  const url = 'https://api.huiniao.top/interface/home/lotteryHistory?type=' + GAMES[g].apiType + '&page=1&limit=300';
   const res = await fetch(url);
   if (!res.ok) throw new Error('请求失败 ' + res.status);
   const j = await res.json();
@@ -1157,59 +1221,77 @@ function seqIndexOf(arr, seq) {
   return -1;
 }
 
+/* 更新单个玩法：拉取最新开奖、与本地数据对齐补全、写回该玩法的 localStorage
+ * 返回 { game, added, fresh }；对不齐或为空则抛错，由调用方跳过 */
+async function updateOneGame(game) {
+  const list = await fetchLatestDraws(game);
+  const toNum = it => String(it.one) + String(it.two) + String(it.three);
+  const remote = list.map(toNum); // 新 -> 旧
+
+  // 本地数据：当前玩法则取输入框实时内容，否则取该玩法的存档/样本
+  const text = (game === currentGame)
+    ? document.getElementById('rawData').value
+    : (getSavedGameData(game) || GAMES[game].sample.map(r => r.join(',')).join('\n'));
+  const local = mergeRows(parseInput(text));
+  if (!local.length) throw new Error('本地数据为空');
+
+  // 用本地最新若干期做指纹，在接口数据里定位，越长的指纹越可靠
+  let matched = -1;
+  for (let len = Math.min(local.length, 12); len >= 1; len--) {
+    const tail = local.slice(-len).slice().reverse(); // 新 -> 旧
+    const idx = seqIndexOf(remote, tail);
+    if (idx >= 0) { matched = idx; break; }
+  }
+  if (matched < 0) throw new Error('无法与最新开奖数据对齐');
+
+  // remote[0 .. matched-1] 是本地缺失的新数据（新 -> 旧），反转为 旧 -> 新
+  const fresh = remote.slice(0, matched).slice().reverse();
+  if (!fresh.length) return { game, added: 0, fresh };
+
+  // 合并并按每 8 期一行写回该玩法的存档
+  const merged = local.concat(fresh);
+  const lines = [];
+  for (let i = 0; i < merged.length; i += 8) {
+    lines.push(merged.slice(i, i + 8).join(','));
+  }
+  localStorage.setItem(STORAGE_PREFIX + game, lines.join('\n'));
+  return { game, added: fresh.length, fresh };
+}
+
 async function autoUpdate() {
   const btn = document.getElementById('updateBtn');
   const old = btn.textContent;
   btn.textContent = '更新中…';
   btn.classList.add('active');
   try {
-    // 1) 拉取最新开奖
-    const list = await fetchLatestDraws();
-    const toNum = it => String(it.one) + String(it.two) + String(it.three);
-    const remote = list.map(toNum); // 新 -> 旧
-
-    // 2) 解析本地数据，旧 -> 新
-    const localRows = parseInput(document.getElementById('rawData').value);
-    const local = mergeRows(localRows);
-    if (!local.length) throw new Error('本地数据为空');
-
-    // 3) 用本地最新若干期做指纹，在接口数据里定位，越长的指纹越可靠
-    let matched = -1;
-    for (let len = Math.min(local.length, 12); len >= 1; len--) {
-      const tail = local.slice(-len).slice().reverse(); // 新 -> 旧
-      const idx = seqIndexOf(remote, tail);
-      if (idx >= 0) { matched = idx; break; }
-    }
-    if (matched < 0) throw new Error('无法与最新开奖数据对齐，请确认本地最后几期号码正确');
-
-    // 4) remote[0 .. matched-1] 是本地缺失的新数据（新 -> 旧），反转为 旧 -> 新
-    const fresh = remote.slice(0, matched).slice().reverse();
-
-    if (!fresh.length) {
-      btn.textContent = old;
-      btn.classList.remove('active');
-      alert('数据已是最新，无需补充。');
-      return;
+    // 依次更新福彩3D、排列三；某个对不齐则跳过，不影响另一个
+    const results = [];
+    for (const game of ['fcsd', 'pls']) {
+      try {
+        results.push(await updateOneGame(game));
+      } catch (e) {
+        results.push({ game, error: e.message });
+      }
     }
 
-    // 5) 合并并按每 8 期一行写回
-    const merged = local.concat(fresh);
-    const lines = [];
-    for (let i = 0; i < merged.length; i += 8) {
-      lines.push(merged.slice(i, i + 8).join(','));
-    }
-    document.getElementById('rawData').value = lines.join('\n');
-
-    // 数据更新后，两个模式都重新计算渲染，最后停留在用户当前选择的模式
+    // 重新载入当前玩法数据，并把两个模式都重新计算渲染，最后停在当前画面
+    loadSample();
     refreshAllModes();
-    const summary = fresh.slice(-3).map(s => s.slice(0, 3)).join('、');
-    btn.textContent = old;
-    btn.classList.remove('active');
-    alert('已自动补全 ' + fresh.length + ' 期「' + GAMES[currentGame].name + '」最新数据\n最新几期（含补全）：' + summary);
+
+    // 汇总提示
+    const parts = results.map(r => {
+      const nm = GAMES[r.game].name;
+      if (r.error) return nm + '：跳过（' + r.error + '）';
+      if (!r.added) return nm + '：已最新';
+      const tail = r.fresh.slice(-3).map(s => s.slice(0, 3)).join('、');
+      return nm + '：补全 ' + r.added + ' 期（' + tail + '）';
+    });
+    alert('更新完成\n' + parts.join('\n'));
   } catch (e) {
+    alert('更新失败：' + e.message);
+  } finally {
     btn.textContent = old;
     btn.classList.remove('active');
-    alert('更新失败：' + e.message);
   }
 }
 
@@ -1219,7 +1301,10 @@ window.autoUpdate = autoUpdate;
 window.switchGame = switchGame;
 
 document.addEventListener('DOMContentLoaded', function() {
-  // 恢复上次选择的分析模式（刷新/关闭页面后不回到默认）
+  // 恢复上次选择的玩法（刷新/关闭页面后不回到默认的福彩3D）
+  currentGame = loadCurrentGame();
+  applyGameUI(currentGame);
+  // 恢复上次选择的分析模式（排序分析 / 意向码杀数）
   currentMode = loadAnalysisMode();
   applyModeUI(currentMode);
   loadSample();
