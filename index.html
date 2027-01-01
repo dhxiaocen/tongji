@@ -388,6 +388,18 @@
   }
   #ledgerPanel .ldg-add:hover { color: var(--text); border-color: var(--accent); }
   #ledgerPanel .ldg-btnrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  /* 胆码实时统计：前三位 / 后三位 / 没人选择 */
+  #ledgerPanel .ldg-stat {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 18px;
+    margin-top: 10px; padding: 6px 10px;
+    background: var(--card); border: 1px solid var(--border-soft); border-radius: 8px;
+    font-family: var(--mono); font-size: 13px; color: var(--text-dim);
+  }
+  #ledgerPanel .ldg-stat .k { color: var(--text-faint); font-size: 12px; }
+  #ledgerPanel .ldg-stat b { font-size: 15px; letter-spacing: 1px; }
+  #ledgerPanel .ldg-stat .top { color: var(--green); }
+  #ledgerPanel .ldg-stat .bot { color: var(--amber); }
+  #ledgerPanel .ldg-stat .none { color: var(--text-faint); letter-spacing: 1px; }
   #ledgerPanel .ldg-toast {
     position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
     background: #222; color: #fff; font-size: 13px; padding: 8px 18px; border-radius: 20px;
@@ -518,6 +530,7 @@
     <div class="ldg-btnrow">
       <button class="ldg-add" id="ldgAddRow">＋ 添加一行</button>
     </div>
+    <div class="ldg-stat" id="ldgDanStat"></div>
 
     <div class="ldg-sep">分隔符==================================================</div>
 
@@ -1715,6 +1728,44 @@ document.addEventListener('DOMContentLoaded', function() {
     for(var k=0;k<rows.length;k++) rows[k].style.fontSize = chosen + "px";
   }
 
+  /* ---------- 胆码实时统计：前三位（最多） / 后三位（最少） / 没人选择 ---------- */
+  function updateDanStat(){
+    var el = document.getElementById("ldgDanStat");
+    if(!el) return;
+    var cnt = {};
+    state.danPeople.forEach(function(p){
+      var d = String(p.dan||"").replace(/[^0-9]/g,"");
+      if(!d) return;
+      var seen = {};
+      for(var i=0;i<d.length;i++){        // 同一人重复填同一数字只算一次
+        var c = d.charAt(i);
+        if(seen[c]) continue;
+        seen[c] = true;
+        cnt[c] = (cnt[c]||0) + 1;
+      }
+    });
+    var picked = [], none = [];
+    for(var n=0;n<=9;n++){
+      var k = String(n), v = cnt[k] || 0;
+      if(v) picked.push({ d:k, n:v }); else none.push(k);
+    }
+    if(!picked.length){
+      el.innerHTML = '<span class="k">前三位:</span> <b class="top">—</b>' +
+                     '<span class="k">后三位:</span> <b class="bot">—</b>' +
+                     '<span class="k">没人选择:</span> <span class="none">' + none.join("") + '</span>';
+      return;
+    }
+    // 人数多的在前；人数相同按数字从小到大
+    picked.sort(function(a,b){ return b.n - a.n || (a.d < b.d ? -1 : 1); });
+    var top = picked.slice(0,3).map(function(x){ return x.d; }).join("");
+    var bot = picked.length < 4 ? "—" : picked.slice()
+                     .sort(function(a,b){ return a.n - b.n || (a.d < b.d ? -1 : 1); })
+                     .slice(0,3).map(function(x){ return x.d; }).join("");
+    el.innerHTML = '<span class="k">前三位:</span> <b class="top">' + top + '</b>' +
+                   '<span class="k">后三位:</span> <b class="bot">' + bot + '</b>' +
+                   '<span class="k">没人选择:</span> <span class="none">' + (none.join("") || "无") + '</span>';
+  }
+
   function paint(){
     var ds = drawDigits();
 
@@ -1740,6 +1791,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var ref = document.getElementById("ldgDrawRef");
     if(ref) ref.textContent = ds.join(" ") || "—";
+
+    updateDanStat();
   }
 
   /* ---------- 结算 ---------- */
