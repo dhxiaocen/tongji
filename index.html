@@ -51,7 +51,11 @@
     border-radius: 14px;
     margin-bottom: 16px;
     flex-wrap: wrap;
+    /* 顶部操作区常驻：页面滚动时贴在顶部不消失 */
+    position: sticky; top: 0; z-index: 40;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
   }
+  /* 上号 / 工具 全屏时，全屏层会覆盖整个屏幕，顶部区自然让位，不做任何额外处理 */
   .brand { display: flex; align-items: center; gap: 12px; }
   .brand .logo {
     width: 40px; height: 40px; border-radius: 10px;
@@ -219,7 +223,7 @@
   }
   table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
   thead th {
-    position: sticky; top: 0; background: var(--card-2); color: var(--text-dim);
+    position: sticky; top: var(--hd-h, 0px); background: var(--card-2); color: var(--text-dim);
     font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-align: left;
     padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; z-index: 2;
   }
@@ -1512,6 +1516,15 @@ window.runAnalysis = runAnalysis;
 window.autoUpdate = autoUpdate;
 window.switchGame = switchGame;
 
+/* 顶部常驻区高度同步给表头（表头吸顶时要让开顶部区） */
+function syncHeaderHeight(){
+  var hd = document.querySelector('header');
+  if(!hd) return;
+  document.documentElement.style.setProperty('--hd-h', hd.offsetHeight + 'px');
+}
+window.syncHeaderHeight = syncHeaderHeight;
+window.addEventListener('resize', syncHeaderHeight);
+
 document.addEventListener('DOMContentLoaded', function() {
   // 恢复上次选择的玩法（刷新/关闭页面后不回到默认的福彩3D）
   currentGame = loadCurrentGame();
@@ -1521,6 +1534,7 @@ document.addEventListener('DOMContentLoaded', function() {
   applyModeUI(currentMode);
   loadSample();
   runAnalysis();
+  syncHeaderHeight();
 });
 </script>
 
