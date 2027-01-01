@@ -68,6 +68,12 @@
   .brand p { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
 
   .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* 玩法 + 页签作为一组，换行时整体移动、不互相拆开；空间不足时本组内部横滑 */
+  .ctrl-scroll {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  }
+  .ctrl-scroll::-webkit-scrollbar { display: none; }
   .field { display: flex; align-items: center; gap: 6px; }
   .field label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
   .field input {
@@ -308,8 +314,18 @@
 
   @media (max-width: 760px) {
     tbody td { padding: 6px 8px; }
-    header { padding: 14px; }
     .omit-grid { grid-template-columns: repeat(2, 1fr); }
+    /* 顶部操作区在手机上保持同一行：品牌只留图标、玩法/页签压缩、运行/更新常显 */
+    .wrap { padding: 10px 10px 40px; }
+    header { padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
+    .brand { flex: 0 0 auto; gap: 6px; }
+    .brand .logo { width: 26px; height: 26px; border-radius: 7px; font-size: 12px; }
+    .brand > div:last-child { display: none; }
+    .controls { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 5px; }
+    .ctrl-scroll { flex: 1 1 auto; min-width: 0; gap: 5px; }
+    .game-switch, .mode-switch { flex: 0 0 auto; padding: 2px; }
+    .game-switch button, .mode-switch button { padding: 4px 5px; font-size: 11px; white-space: nowrap; }
+    .controls > .btn { flex: 0 0 auto; padding: 4px 7px; font-size: 11px; white-space: nowrap; }
   }
 
   /* ===== 模式3：工作簿台账 ===== */
@@ -455,16 +471,18 @@
       </div>
     </div>
     <div class="controls">
-      <div class="game-switch" id="gameSwitch">
-        <button data-game="fcsd" class="on" onclick="switchGame('fcsd')">福彩3D</button>
-        <button data-game="pls" onclick="switchGame('pls')">排列三</button>
-      </div>
-      <div class="mode-switch" id="modeSwitch">
-        <button data-mode="sort" class="on" onclick="switchMode('sort')">排序</button>
-        <button data-mode="aim" onclick="switchMode('aim')">意向</button>
-        <button data-mode="ledger" onclick="switchMode('ledger')">工作簿</button>
-        <button data-mode="batch" onclick="switchMode('batch')">上号</button>
-        <button data-mode="tool" onclick="switchMode('tool')">工具</button>
+      <div class="ctrl-scroll">
+        <div class="game-switch" id="gameSwitch">
+          <button data-game="fcsd" class="on" onclick="switchGame('fcsd')">福彩3D</button>
+          <button data-game="pls" onclick="switchGame('pls')">排列三</button>
+        </div>
+        <div class="mode-switch" id="modeSwitch">
+          <button data-mode="sort" class="on" onclick="switchMode('sort')">排序</button>
+          <button data-mode="aim" onclick="switchMode('aim')">意向</button>
+          <button data-mode="ledger" onclick="switchMode('ledger')">工作簿</button>
+          <button data-mode="batch" onclick="switchMode('batch')">上号</button>
+          <button data-mode="tool" onclick="switchMode('tool')">工具</button>
+        </div>
       </div>
       <button class="btn primary" onclick="runAnalysis()">运行</button>
       <button class="btn accent" onclick="autoUpdate()" id="updateBtn">更新</button>
