@@ -1532,7 +1532,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var KEY = "note-ledger-v4";
   var POS_OLD = {"+":"1","-":"2","*":"3","/":"4"};   // 兼容旧的 + - * / 位置符
 
-  var state = { notes1:"", notes2:"", prev:"", draw:"", settleSig:"", danPeople:[], killPeople:[] };
+  var state = { notes1:"", notes2:"", notes1H:0, notes2H:0, prev:"", draw:"", settleSig:"", danPeople:[], killPeople:[] };
   function newPerson(id, name){
     return { id:id, name:name||"", dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" };
   }
@@ -1560,6 +1560,8 @@ document.addEventListener('DOMContentLoaded', function() {
           if(s.killPeople && s.killPeople.length) state.killPeople = s.killPeople;
           state.notes1 = s.notes1 || "";
           state.notes2 = s.notes2 || "";
+          state.notes1H = Number(s.notes1H) || 0;
+          state.notes2H = Number(s.notes2H) || 0;
           state.prev = s.prev || "";
           state.draw = s.draw || "";
           state.settleSig = s.settleSig || "";
@@ -1896,6 +1898,18 @@ document.addEventListener('DOMContentLoaded', function() {
     n2.value = state.notes2 || "";
     n1.addEventListener("input", function(){ state.notes1 = n1.value; save(); });
     n2.addEventListener("input", function(){ state.notes2 = n2.value; save(); });
+
+    // 手稿区文本框的拖动高度也记住，刷新/重进不会被重置
+    [[n1, "notes1H"], [n2, "notes2H"]].forEach(function(pair){
+      var el = pair[0], key = pair[1];
+      if(state[key] > 0) el.style.height = state[key] + "px";
+      var keepH = function(){
+        var h = Math.round(el.offsetHeight);
+        if(h > 0 && h !== state[key]){ state[key] = h; save(); }
+      };
+      el.addEventListener("mouseup", keepH);
+      el.addEventListener("blur", keepH);
+    });
 
     bindList("ldgDanList", state.danPeople);
     bindList("ldgKillList", state.killPeople);
