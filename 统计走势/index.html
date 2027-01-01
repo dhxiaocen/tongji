@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>福彩3D 号码走势分析</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-2: #151922;
+    --card: #171c26;
+    --card-2: #1c2230;
+    --border: #2a3140;
+    --border-soft: #232a38;
+    --text: #e8ecf4;
+    --text-dim: #8b93a7;
+    --text-faint: #5c6478;
+    --accent: #4f8cff;
+    --accent-2: #7aa8ff;
+    --red: #ff4d5e;
+    --red-bg: rgba(255, 77, 94, 0.12);
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.12);
+    --amber: #f5a524;
+    --amber-bg: rgba(245, 165, 36, 0.12);
+    --mono: "JetBrains Mono", "SF Mono", "Cascadia Code", "Consolas", "Courier New", "Noto Sans Mono CJK SC", "PingFang SC", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+
+  /* ===== Header ===== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 22px;
+    background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), #7c5cff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; color: #fff; letter-spacing: -1px;
+    box-shadow: 0 4px 14px rgba(79, 140, 255, 0.35);
+  }
+  .brand h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.5px; }
+  .brand p { font-size: 12px; color: var(--text-dim); margin-top: 1px; }
+
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .field { display: flex; align-items: center; gap: 6px; }
+  .field label { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .field input {
+    width: 52px; padding: 6px 8px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 7px; color: var(--text);
+    font-family: var(--mono); font-size: 13px; text-align: center;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card-2); color: var(--text); cursor: pointer;
+    font-size: 13px; font-weight: 500; transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #3d7bf0; color: #fff; }
+  .btn.accent { border-color: #2e8b57; color: #4ade80; }
+  .btn.accent:hover { background: #2e8b57; color: #fff; }
+  .btn.active { opacity: 0.6; pointer-events: none; }
+
+  /* ===== 玩法切换 ===== */
+  .game-switch {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .game-switch button {
+    padding: 5px 14px; border: none; background: transparent; color: var(--text-dim);
+    cursor: pointer; border-radius: 6px; font-size: 13px; font-weight: 600;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .game-switch button:hover { color: var(--text); }
+  .game-switch button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,140,255,0.3); }
+
+  /* ===== 分析模式切换 ===== */
+  .mode-switch {
+    display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 9px; padding: 3px; gap: 2px;
+  }
+  .mode-switch button {
+    padding: 5px 14px; border: none; background: transparent; color: var(--text-dim);
+    cursor: pointer; border-radius: 6px; font-size: 13px; font-weight: 600;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .mode-switch button:hover { color: var(--text); }
+  .mode-switch button.on { background: #7c5cff; color: #fff; box-shadow: 0 2px 8px rgba(124,92,255,0.3); }
+
+  /* 模式2 意向码区域样式 */
+  .aim-line {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+    padding: 4px 12px; font-family: var(--mono); font-size: 9px; line-height: 1.2;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .aim-line .grp { display: inline-flex; align-items: center; gap: 0; }
+  .aim-line .lbl { color: var(--text-dim); }
+  .aim-line .open { font-weight: 700; letter-spacing: 0.5px; }
+  .aim-line .open.gt { color: var(--green); }
+  .aim-line .kill-num { color: var(--text); font-weight: 600; letter-spacing: 0.5px; }
+  .aim-line .marks { letter-spacing: 0; }
+  .aim-line .marks .good { color: var(--green); font-weight: 700; }
+  .aim-line .marks .bad { color: var(--red); font-weight: 700; }
+  .aim-line .aim-code { letter-spacing: 0.5px; color: var(--text); }
+  .aim-line .aim-code .red { color: var(--red); font-weight: 700; }
+  .aim-line .cover { color: var(--green); font-weight: 700; }
+  .aim-suffix {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+    padding: 6px 12px; font-family: var(--mono); font-size: 9px; line-height: 1.2; color: var(--text-dim);
+    border-top: 1px solid var(--border);
+  }
+  .aim-suffix .kill { color: var(--text); font-weight: 600; }
+  .aim-suffix .aim { color: var(--text); font-weight: 600; }
+  .aim-suffix .copy-btn {
+    padding: 4px 12px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text-dim); border-radius: 6px; cursor: pointer; font-size: 12px;
+    font-family: inherit; transition: all 0.15s; white-space: nowrap;
+  }
+  .aim-suffix .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  .aim-suffix .copy-btn.done { color: var(--green); border-color: var(--green); }
+
+  /* ===== Data panel ===== */
+  .data-panel {
+    display: none; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+  }
+  .data-panel.open { display: block; }
+  .data-panel textarea {
+    width: 100%; min-height: 140px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text-dim); font-family: var(--mono); font-size: 12px;
+    padding: 10px; resize: vertical;
+  }
+  .data-panel textarea:focus { outline: none; border-color: var(--accent); }
+  .data-panel .hint { font-size: 11px; color: var(--text-faint); margin-top: 6px; }
+
+  /* ===== Prediction cards ===== */
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px; margin: 24px 0 12px;
+  }
+  .section-title::after { content: ""; flex: 1; height: 1px; background: var(--border-soft); }
+  .section-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+  .predict-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .predict-card {
+    background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    position: relative; overflow: hidden;
+  }
+  .predict-card .pos-tag {
+    position: absolute; top: 0; left: 0; padding: 6px 12px;
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    border-radius: 0 0 12px 0;
+  }
+  .predict-card.bai .pos-tag { background: rgba(79, 140, 255, 0.18); color: var(--accent-2); }
+  .predict-card.shi .pos-tag { background: rgba(124, 92, 255, 0.18); color: #b29bff; }
+  .predict-card.ge .pos-tag { background: rgba(34, 197, 94, 0.18); color: #5ee08a; }
+
+  .predict-card .rank { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 26px; }
+  .predict-card .digit {
+    width: 38px; height: 46px; display: flex; align-items: center; justify-content: center;
+    background: var(--card-2); border: 1px solid var(--border-soft); border-radius: 9px;
+    font-family: var(--mono); font-size: 21px; font-weight: 700;
+    position: relative;
+  }
+  .predict-card .digit .idx {
+    position: absolute; top: 2px; right: 4px; font-size: 8px; color: var(--text-faint); font-weight: 400;
+  }
+  .predict-card .digit.top1 { border-color: var(--accent); color: #fff; background: rgba(79,140,255,0.16); box-shadow: 0 0 14px rgba(79,140,255,0.28); }
+  .predict-card .digit.top2 { border-color: var(--amber); color: var(--amber); }
+  .predict-card .digit.top3 { border-color: #38bdf8; color: #38bdf8; }
+
+  .predict-meta { margin-top: 14px; font-size: 12px; color: var(--text-dim); }
+  .predict-meta b { color: var(--text); }
+
+  /* ===== Overview chips ===== */
+  .overview { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .chip {
+    flex: 1; min-width: 150px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+  }
+  .chip .num { font-family: var(--mono); font-size: 24px; font-weight: 700; }
+  .chip .lbl { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .chip.b .num { color: var(--accent-2); }
+  .chip.s .num { color: #b29bff; }
+  .chip.g .num { color: #5ee08a; }
+  .chip.n .num { color: var(--amber); }
+
+  /* ===== History table ===== */
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  thead th {
+    position: sticky; top: 0; background: var(--card-2); color: var(--text-dim);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-align: left;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; z-index: 2;
+  }
+  tbody td { padding: 8px 14px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; }
+  tbody tr:hover { background: rgba(79, 140, 255, 0.04); }
+  tbody tr.last { background: rgba(245, 165, 36, 0.06); }
+  tbody tr.last td { border-bottom: none; }
+
+  .seq { color: var(--text-dim); font-size: 12px; }
+  .srt { letter-spacing: 1px; }
+  .srt .d { padding: 0 1px; }
+  .srt .d.hit-red { color: var(--red); font-weight: 700; }
+  .srt .d.hit-green { color: var(--green); font-weight: 700; }
+  .srt .d.plain { color: var(--text); }
+
+  .draw { font-weight: 700; letter-spacing: 2px; font-size: 14px; color: var(--text); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+  .badge.hit { background: var(--green-bg); color: var(--green); }
+  .badge.miss { background: var(--red-bg); color: var(--red); }
+  .badge.range { background: var(--amber-bg); color: var(--amber); }
+  .badge.pending { background: var(--amber-bg); color: var(--amber); }
+  .date { color: var(--text-dim); }
+
+  /* ===== 数字遗漏统计 ===== */
+  .omit-top { font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
+  .omit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .omit-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .omit-card h3 { font-size: 12px; font-weight: 600; color: var(--text-dim); letter-spacing: 0.5px; margin-bottom: 8px; }
+  .omit-rows { }
+  .omit-card.cols-3 .omit-rows { column-count: 3; column-gap: 12px; }
+  .omit-card.cols-3 .omit-row { break-inside: avoid; gap: 6px; padding: 4px 0; }
+  .omit-card.cols-3 .omit-row .d { min-width: 14px; font-size: 13px; }
+  .omit-card.cols-3 .omit-row .v { min-width: 30px; font-size: 13px; }
+  .omit-card.cols-3 .omit-row .bar { height: 6px; border-radius: 3px; }
+  .omit-row { display: flex; align-items: center; gap: 10px; padding: 2px 0; }
+  .omit-row .d { min-width: 18px; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--accent-2); text-align: center; }
+  .omit-row .bar { flex: 1; height: 8px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
+  .omit-row .bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+  .omit-row .v { min-width: 40px; text-align: right; white-space: nowrap; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--text); }
+  .omit-row.neg .d { color: var(--text-faint); }
+  .omit-row.neg .v { color: var(--green); }
+  .omit-row.top .d, .omit-row.top .v { color: var(--amber); }
+  .omit-row.top .bar i { background: var(--amber); }
+  .omit-note { font-size: 11px; color: var(--text-faint); margin-top: 8px; }
+
+  /* ===== Legend ===== */
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 4px; font-size: 12px; color: var(--text-dim); }
+  .legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+  .sw.red { background: var(--red); }
+  .sw.green { background: var(--green); }
+  .sw.dim { background: var(--text-faint); }
+
+  /* ===== Terminal-style history ===== */
+  .term-wrap {
+    background: #0a0d13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; max-height: 680px; overflow-y: auto;
+    font-family: var(--mono); position: relative;
+  }
+  .term-line {
+    line-height: 1.35; white-space: pre; font-size: 10px;
+    border-bottom: 1px solid rgba(42,49,64,0.3); padding: 0; letter-spacing: 0;
+  }
+  .term-line:last-child { border-bottom: none; }
+  .term-line .pos { color: var(--text-dim); font-weight: 700; }
+  .term-line .srt { letter-spacing: 0; }
+  .term-line .srt .d { padding: 0; }
+  .term-line .srt .d.plain { color: var(--text); }
+  .term-line .srt .d.hit-red { color: var(--red); font-weight: 700; }
+  .term-line .srt .d.hit-green { color: var(--green); font-weight: 700; }
+  .term-line .draw-part { color: var(--text); }
+  .term-line .draw-part .ok { color: var(--green); }
+  .term-line .draw-part .no { color: var(--red); }
+  .term-line .date { color: var(--text-dim); margin-left: 6px; }
+  .term-line .pn { color: var(--green); }
+  .term-line .pn.no { color: var(--red); }
+
+  /* 历史回溯记录：更紧凑 */
+  #historyBody { padding: 8px 0; max-height: 540px; }
+  #historyBody .term-line { font-size: 9px; line-height: 1.2; }
+
+  footer { margin-top: 30px; text-align: center; font-size: 11px; color: var(--text-faint); }
+
+  @media (max-width: 760px) {
+    tbody td { padding: 6px 8px; }
+    header { padding: 14px; }
+    .omit-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ===== 模式3：工作簿台账 ===== */
+  #ledgerPanel .ldg-cap { font-size: 13px; color: var(--text-dim); margin: 14px 0 4px; font-weight: 600; }
+  #ledgerPanel .ldg-free {
+    width: 100%; min-height: 84px; resize: vertical;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--card);
+    font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text);
+    padding: 8px 10px; outline: none;
+  }
+  #ledgerPanel .ldg-free::placeholder { color: var(--text-faint); }
+  #ledgerPanel .ldg-free:focus { border-color: var(--accent); }
+  #ledgerPanel .ldg-sep {
+    color: var(--text-faint); font-size: 12px; white-space: nowrap;
+    overflow: hidden; text-overflow: clip; margin: 14px 0; letter-spacing: 1px;
+  }
+  #ledgerPanel .ldg-openrow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+    font-size: 14px; color: var(--text-dim); margin: 6px 0 12px;
+  }
+  #ledgerPanel .ldg-openrow .f { display: flex; align-items: center; gap: 6px; }
+  #ledgerPanel .ldg-openrow input {
+    border: none; border-bottom: 1px solid var(--border); background: transparent;
+    font-family: var(--mono); font-size: 16px; color: var(--text);
+    padding: 2px 4px; width: 130px; letter-spacing: .18em; outline: none;
+  }
+  #ledgerPanel .ldg-openrow input:focus { border-bottom-color: var(--accent); }
+  #ledgerPanel .ldg-settle {
+    border: 1px solid var(--accent); background: var(--accent); color: #fff;
+    font-family: inherit; font-size: 13px; padding: 6px 20px; border-radius: 8px;
+    cursor: pointer; margin-left: auto;
+  }
+  #ledgerPanel .ldg-settle:hover { filter: brightness(1.1); }
+  #ledgerPanel .ldg-settle:active { transform: translateY(1px); }
+  #ledgerPanel .ldg-refline { font-size: 13px; color: var(--text-dim); margin: 2px 0 10px; }
+  #ledgerPanel .ldg-refline b { color: var(--text); letter-spacing: .18em; font-family: var(--mono); }
+
+  #ledgerPanel .ldg-line {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 0 6px;
+    padding: 6px 8px; border-bottom: 1px solid var(--border-soft);
+    font-size: 15px; overflow: hidden; font-family: var(--mono); border-radius: 6px;
+  }
+  #ledgerPanel .ldg-line:hover { background: var(--card); }
+  #ledgerPanel .ldg-nm {
+    width: 2.4em; flex: none; border: none; background: transparent; font-family: inherit;
+    font-size: 1.02em; font-weight: 700; color: var(--text); text-align: center; padding: 0; outline: none;
+  }
+  #ledgerPanel .ldg-nm:focus { background: var(--card-2); border-radius: 4px; }
+  #ledgerPanel .ldg-hist {
+    border: none; border-bottom: 1px dashed var(--border); background: transparent;
+    font-family: inherit; font-size: 1em; color: var(--text-dim); min-width: 0; width: 6em;
+    padding: 1px 2px; letter-spacing: .06em; flex: 0 0 auto; outline: none;
+  }
+  #ledgerPanel .ldg-hist:focus { border-bottom-color: var(--accent); }
+  #ledgerPanel .ldg-auto {
+    font-size: 1em; white-space: nowrap; flex: none; min-width: 2.2em;
+    font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-align: center;
+  }
+  #ledgerPanel .ldg-auto.d { color: var(--green); }
+  #ledgerPanel .ldg-auto.x { color: var(--red); }
+  #ledgerPanel .ldg-code {
+    border: none; border-bottom: 1px dashed var(--border); background: transparent;
+    font-family: inherit; font-size: 1.02em; color: var(--text); width: 4.4em; padding: 1px 2px;
+    letter-spacing: .08em; flex: none; margin-left: auto; outline: none;
+  }
+  #ledgerPanel .ldg-note {
+    border: none; border-bottom: 1px dashed var(--border); background: transparent;
+    font-family: inherit; font-size: .9em; color: var(--text-dim);
+    flex: 1 1 6em; min-width: 4em; padding: 1px 2px; outline: none;
+  }
+  #ledgerPanel .ldg-code:focus, #ledgerPanel .ldg-note:focus { border-bottom-color: var(--accent); }
+  #ledgerPanel .ldg-del {
+    border: none; background: transparent; color: var(--text-faint); font-size: .95em;
+    cursor: pointer; padding: 0 2px; line-height: 1; font-family: inherit; flex: none;
+  }
+  #ledgerPanel .ldg-del:hover { color: var(--red); }
+  #ledgerPanel .ldg-add {
+    border: 1px dashed var(--border); background: transparent; color: var(--text-dim);
+    font-family: inherit; font-size: 13px; padding: 6px 14px; border-radius: 8px; cursor: pointer; margin-top: 12px;
+  }
+  #ledgerPanel .ldg-add:hover { color: var(--text); border-color: var(--accent); }
+  #ledgerPanel .ldg-btnrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  #ledgerPanel .ldg-toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
+    background: #222; color: #fff; font-size: 13px; padding: 8px 18px; border-radius: 20px;
+    opacity: 0; transition: opacity .18s; pointer-events: none; z-index: 999; white-space: nowrap;
+  }
+  #ledgerPanel .ldg-toast.on { opacity: .94; }
+  #ledgerPanel .ldg-probe {
+    position: absolute; left: -9999px; top: 0; white-space: pre;
+    font-family: var(--mono); font-size: 15px; letter-spacing: .06em;
+  }
+  @media (max-width: 560px) {
+    #ledgerPanel .ldg-line { font-size: 13px; }
+    #ledgerPanel .ldg-note { min-width: 3.5em; }
+  }
+
+  /* ===== 模式4：批量自动工具（iframe） ===== */
+  #batchPanel .batch-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin: 24px 0 12px;
+  }
+  #batchPanel .batch-bar .section-title { margin: 0; flex: 1; }
+  #batchPanel .batch-frame {
+    display: block; width: 100%; height: calc(100vh - 230px); min-height: 640px;
+    border: 1px solid var(--border); border-radius: 12px; background: #f5f6f8;
+  }
+  @media (max-width: 760px) {
+    #batchPanel .batch-frame { height: 80vh; min-height: 480px; }
+  }
+  /* 真全屏：面板铺满整个屏幕，iframe 占满剩余高度 */
+  #batchPanel:fullscreen {
+    display: flex; flex-direction: column; background: var(--bg);
+    width: 100vw; height: 100vh; overflow: hidden;
+  }
+  #batchPanel:fullscreen .batch-bar { margin: 0; padding: 10px 14px; }
+  #batchPanel:fullscreen .batch-frame {
+    flex: 1; height: auto; min-height: 0; border: none; border-radius: 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo" id="logo">3D</div>
+      <div>
+        <h1 id="brandTitle">福彩3D 号码走势分析</h1>
+        <p>百 · 十 · 个 三位独立排序预测</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="game-switch" id="gameSwitch">
+        <button data-game="fcsd" class="on" onclick="switchGame('fcsd')">福彩3D</button>
+        <button data-game="pls" onclick="switchGame('pls')">排列三</button>
+      </div>
+      <div class="mode-switch" id="modeSwitch">
+        <button data-mode="sort" class="on" onclick="switchMode('sort')">排序</button>
+        <button data-mode="aim" onclick="switchMode('aim')">意向</button>
+        <button data-mode="ledger" onclick="switchMode('ledger')">工作簿</button>
+        <button data-mode="batch" onclick="switchMode('batch')">上号</button>
+      </div>
+      <button class="btn primary" onclick="runAnalysis()">运行</button>
+      <button class="btn accent" onclick="autoUpdate()" id="updateBtn">更新</button>
+    </div>
+  </header>
+
+  <div class="data-panel" id="dataPanel">
+    <textarea id="rawData" spellcheck="false"></textarea>
+    <div class="hint">每行一期或多期号码，逗号或空格分隔；点「运行」生效。</div>
+  </div>
+
+  <!-- ========== 模式1：排序 ========== -->
+  <div id="sortPanel">
+    <!-- 历史记录 -->
+    <div class="section-title"><span class="dot"></span>历史回溯记录</div>
+    <div class="legend">
+      <span><span class="sw red"></span>红色数字 = 实际开出，但不在「最大遗漏位」</span>
+      <span><span class="sw green"></span>绿色数字 = 实际开出，且正好命中「最大遗漏位」</span>
+    </div>
+    <div class="term-wrap" id="historyBody"></div>
+
+    <!-- 底部统计 -->
+    <div class="section-title"><span class="dot"></span>位置命中统计</div>
+    <div class="term-wrap" id="statsBody"></div>
+
+    <!-- 数字遗漏统计 -->
+    <div class="section-title"><span class="dot"></span>数字遗漏统计（目前遗漏期数）</div>
+    <div class="omit-top" id="omitTop"></div>
+    <div class="omit-grid" id="omitGrid"></div>
+    <div class="omit-note"></div>
+
+    <!-- 和尾遗漏统计 -->
+    <div class="section-title"><span class="dot"></span>和尾遗漏（目前遗漏期数）</div>
+    <div class="omit-top" id="sumOmitTop"></div>
+    <div class="omit-grid" id="sumOmitGrid"></div>
+    <div class="omit-note"></div>
+  </div>
+
+  <!-- ========== 模式2：胆码 + 杀数 + 组三 ========== -->
+  <div id="aimPanel" style="display:none;">
+    <div class="section-title"><span class="dot"></span>胆码 · 杀数 · 组三标记</div>
+    <div class="legend">
+      <span><span class="sw green"></span>绿色 = 组三号码</span>
+      <span><span class="sw amber"></span>杀数（上一期推算出的3个独立杀号）</span>
+      <span><span class="sw red"></span>胆码码中与开奖号重复的数字</span>
+    </div>
+    <div class="term-wrap" id="aimHistoryBody"></div>
+    <div class="aim-suffix" id="aimSuffix"></div>
+  </div>
+
+  <!-- ========== 模式3：工作簿（统计台账） ========== -->
+  <div id="ledgerPanel" style="display:none;">
+    <div class="section-title"><span class="dot"></span>胆码 · 杀号 · 结算台账</div>
+
+    <div class="ldg-cap">福</div>
+    <textarea class="ldg-free" id="ldgNotes1" placeholder="……"></textarea>
+
+    <div class="ldg-sep">分隔符==================================================</div>
+
+    <div class="section-title"><span class="dot"></span>胆码</div>
+    <div class="ldg-openrow">
+      <span class="f">上期开<input id="ldgPrev" inputmode="numeric" placeholder=""></span>
+      <span class="f">今天开<input id="ldgDraw" inputmode="numeric" placeholder=""></span>
+      <button class="ldg-settle" id="ldgSettleBtn">结算</button>
+    </div>
+    <div id="ldgDanList"></div>
+    <div class="ldg-btnrow">
+      <button class="ldg-add" id="ldgAddRow">＋ 添加一行</button>
+    </div>
+
+    <div class="ldg-sep">分隔符==================================================</div>
+
+    <div class="section-title"><span class="dot"></span>杀号</div>
+    <div class="ldg-refline">今天开：<b id="ldgDrawRef">—</b></div>
+    <div id="ldgKillList"></div>
+
+    <div class="ldg-sep">分隔符==================================================</div>
+
+    <div class="ldg-cap">体</div>
+    <textarea class="ldg-free" id="ldgNotes2" placeholder="……"></textarea>
+
+    <div class="ldg-toast" id="ldgToast"></div>
+    <span id="ldgProbe" class="ldg-probe" aria-hidden="true"></span>
+  </div>
+
+  <!-- ========== 模式4：批量自动工具（独立页面，iframe 隔离样式与脚本） ========== -->
+  <div id="batchPanel" style="display:none;">
+    <div class="batch-bar">
+      <div class="section-title"><span class="dot"></span>上号</div>
+      <button class="btn" id="batchFullBtn" onclick="toggleBatchFullscreen()">全屏</button>
+    </div>
+    <iframe id="batchFrame" class="batch-frame" src="上号.html" allow="fullscreen" allowfullscreen title="上号"></iframe>
+  </div>
+
+  <footer>数据仅供研究参考 · 算法逻辑严格还原原始 Python 脚本</footer>
+</div>
+
+<script>
+/* ============================================================
+ * 核心数据
+ * ============================================================ */
+const SAMPLE_DATA_FCSD = [
+["703","916","214","634","085","898","141","260"],
+["416","333","518","487","606","679","942","104"],
+["027","836","710","056","468","638","591","762"],
+["486","588","383","409","096","302","379","499"],
+["606","261","778","617","131","847","932","428"],
+["401","775","475","912","554","490","248","640"],
+["004","806","905","585","895","497","368","492"],
+["397","405","847","938","476","810","405","928"],
+["538","720","385","555","906","748","434","272"],
+["778","419","709","781","625","000","657","500"],
+["403","417","915","030","338","388","826","022"],
+["658","159","135","317","545","649","068","385"],
+["542","714","707","953","016","161","370","877"],
+["015","752","027","407","841","914","270","954"],
+["635","375","206","320","849","621","315","912"],
+["120","488","725","809","351","320","431","814"],
+["915","204","203","689","645","748","458","113"],
+["838","296","598","149","202","916","256","666"],
+["267","897","321","838","734","321","718","210"],
+["069","923","499","775","969","701","073","503"],
+["748","275","636","337","609","808","702","514"],
+["978","475","113","406","092","533","616","122"],
+["497","728","280","260","886","708","744","799"],
+["164","227","761","018","907","402","202","691"],
+["876","726","980","734","057","898","943","015"],
+["846","953","013","007","920","444","255","432"],
+["387","520","897","456","381","920","853","625"],
+["894","526","900","536","296","010","736","990"],
+["806","180","611","465","108","439","732","044"],
+["259","620","969","355","590","860","125","419"],
+["160","990","176","673","848","997","262","526"],
+["952","902","868","792","457","072","264","406"],
+["860","626","625","199","751","914","399","734"],
+["546","723","391","674","055","408","727","967"],
+["045","596","203","714","061","629","752","411"],
+["897","416","664","844","172","827","805","767"],
+["473","332","794","117","154","513","273","537"],
+["051","544","385","867","755","715","933","471"],
+["310","697","164","448","190","169","640","689"],
+["664","917","729","775","301","430","294","121"],
+["847","226","551","661","165","185","789","040"],
+["564","062","050","885","273","198","051","641"],
+["876","689","676","130","996","681","645","622"],
+["630","897","192","278","743","580","452","298"],
+["520","601","019","476","244","353","252","265"],
+["667","647","241","513","050","532","582","945"],
+["494","223","676","559","678","784","911","029"],
+["099","126","270","003","134","142","452","119"],
+["052","213","762","420","467","450","425","901"],
+["854","765","589","181","291","936","612","110"],
+["689","302","277","755","217","107","477","264"],
+["543","794","943","429","294","517","604","057"],
+["934","695","706","908","484","261","245","504"],
+["487","816","863","112","049","233","802","827"],
+["942","506","456","118","382","911","608","922"],
+["816","537","870","518","418","022","689","818"],
+["513","877","414","584","420","661","482","631"],
+["928","278","671","195","379","863","065","040"],
+["864","581","020","411","132","112","734","393"],
+["346","200","208","954","846","700","776","023"],
+["267","598","756","080","654","487","889","165"],
+["790","286","285","397","894","376","726","279"],
+["464","712","408","696","720","631","220","887"],
+["377","409","162","327","178","995","332","529"],
+["585","537","690","424","900","631","130","832"],
+["805","134","445","677","618","421","269","808"],
+["266","993","520","818","662","923","902","397"],
+["045","023","969","558","026","906","425","254"],
+["283","275","419","232","685","591","912","321"],
+["988","435","978","814","942","415","632","289"],
+["755","708","561","872","545","172","935","882"],
+["382","225","373","296","380","948"]
+];
+
+const SAMPLE_DATA_PLS = [
+["842","527","627","184","492","870","189","068"],
+["367","275","866","510","816","324","721","895"],
+["155","267","475","343","944","389","471","822"],
+["023","557","772","212","686","747","894","989"],
+["040","638","250","882","274","171","248","317"],
+["766","519","103","696","267","203","699","502"],
+["105","724","673","131","413","949","977","714"],
+["972","889","894","721","177","221","308","514"],
+["641","623","556","499","669","683","265","270"],
+["210","941","869","717","485","211","401","253"],
+["735","830","783","605","154","309","921","622"],
+["050","223","868","176","695","410","242","307"],
+["784","353","791","660","795","021","009","373"],
+["453","164","123","178","258","397","143","282"],
+["321","151","713","754","220","627","286","523"],
+["812","758","994","207","364","983","532","178"],
+["558","190","693","628","583","797","561","038"],
+["420","514","877","512","148","202","281","742"],
+["856","321","875","018","898","767","417","787"],
+["150","982","432","627","375","539","707","096"],
+["057","247","905","641","180","504","685","125"],
+["948","673","094","994","124","052","453","141"],
+["300","843","582","016","943","079","497","178"],
+["618","234","527","016","114","109","445","802"],
+["973","918","756","438","865","725","568","148"],
+["687","513","836","045","829","825","370","594"],
+["980","939","961","583","276","412","554","164"],
+["900","255","817","079","012","495","431","826"],
+["695","373","032","673","617","830","689","086"],
+["878","061","718","126","509","248","920","030"],
+["522","477","833","202","215","112","896","848"],
+["095","263","255","495","268","181","291","084"],
+["499","613","811","786","730","141","216","717"],
+["788","724","789","852","009","639","795","179"],
+["051","144","703","330","097","592","435","045"],
+["649","744","655","537","119","479","590","209"],
+["118","347","315","723","528","851","807","428"],
+["840","114","131","551","115","325","406","437"],
+["419","780","634","195","770","690","048","903"],
+["004","020","334","070","474","216","954","202"],
+["761","998","938","568","643","226","974","424"],
+["207","090","490","901","786","217","343","154"],
+["656","088","343","877","652","925","017","333"],
+["951","091","272","222","296","040","747","955"],
+["785","867","835","936","512","683","717","968"],
+["443","543","515","939","466","544","263","198"],
+["421","215","916","744","462","993","154","590"],
+["065","325","340","983","151","389","473","485"],
+["641","830","911","557","551","562","369","346"],
+["715","294","229","012","192","884","417","048"],
+["771","259","157","838","584","826","837","396"],
+["005","124","313","352","142","785","665","086"],
+["607","950","554","069","306","180","701","595"],
+["726","473","719","305","077","862","961","135"],
+["674","806","709","866","471","982","094","515"],
+["839","740","014","927","953","019","079","662"],
+["482","969","877","223","912","116","201","431"],
+["560","280","946","187","802","163","301","779"],
+["173","950","361","470","579","050","244","915"],
+["620","125","286","051","126","872","985","237"],
+["190","893","069","764","690","493","137","379"],
+["449","538","273","171","592","954","121","216"],
+["300","067","641","622"]
+];
+
+/* 玩法配置：福彩3D / 排列三。核心算法完全一致，仅接口、样本、显示名不同 */
+const GAMES = {
+  fcsd: { name: '福彩3D',  shortName: '福', logo: '3D', apiType: 'fcsd', sample: SAMPLE_DATA_FCSD, startDate: new Date(2025, 0, 1) },
+  pls:  { name: '排列三',  shortName: '排', logo: 'P3', apiType: 'pls',  sample: SAMPLE_DATA_PLS,  startDate: new Date(2025, 4, 13) }
+};
+let currentGame = 'fcsd';
+let currentMode = 'sort';  // 'sort' = 排序 | 'aim' = 意向
+
+/* 本地持久化：按玩法分别保存号码数据，刷新或关闭页面后仍保留 */
+const STORAGE_PREFIX = 'lottery3d_data_';
+
+function saveGameData() {
+  localStorage.setItem(STORAGE_PREFIX + currentGame, document.getElementById('rawData').value);
+}
+
+function getSavedGameData(game) {
+  return localStorage.getItem(STORAGE_PREFIX + (game || currentGame));
+}
+
+/* 玩法本地持久化：刷新或关闭页面后保留上次玩法 */
+const GAME_STORAGE_KEY = 'lottery3d_game';
+function saveCurrentGame() {
+  try { localStorage.setItem(GAME_STORAGE_KEY, currentGame); } catch (e) {}
+}
+function loadCurrentGame() {
+  try {
+    const g = localStorage.getItem(GAME_STORAGE_KEY);
+    if (GAMES[g]) return g;
+  } catch (e) {}
+  return 'fcsd';
+}
+/* 应用玩法对应的界面：按钮高亮、Logo、标题 */
+function applyGameUI(game) {
+  document.querySelectorAll('#gameSwitch button').forEach(b => {
+    b.classList.toggle('on', b.dataset.game === game);
+  });
+  const cfg = GAMES[game];
+  document.getElementById('logo').textContent = cfg.logo;
+  document.getElementById('brandTitle').textContent = cfg.name + ' 号码走势分析';
+  document.title = cfg.name + ' 号码走势分析';
+}
+
+const SPRING = [
+  [new Date(2025, 0, 28), new Date(2025, 1, 6)],
+  [new Date(2026, 1, 14), new Date(2026, 1, 23)],
+  [new Date(2027, 1, 3),  new Date(2027, 1, 12)]
+];
+
+/* ============================================================
+ * 工具函数
+ * ============================================================ */
+function isClosed(dt) {
+  if (dt.getMonth() === 9 && dt.getDate() >= 1 && dt.getDate() <= 4) return true;
+  for (const [s, e] of SPRING) if (dt >= s && dt <= e) return true;
+  return false;
+}
+
+function getDrawDate(seq) {
+  const cur = new Date(GAMES[currentGame].startDate.getTime());
+  let step = 0;
+  while (step < seq) {
+    cur.setDate(cur.getDate() + 1);
+    if (!isClosed(cur)) step++;
+  }
+  return String(cur.getMonth() + 1).padStart(2, '0') + '.' + String(cur.getDate()).padStart(2, '0');
+}
+
+function mergeRows(rows) {
+  const m = [];
+  for (const row of rows) for (const v of row) m.push(v);
+  return m;
+}
+
+function parseInput(text) {
+  const rows = [];
+  for (const line of text.trim().split('\n')) {
+    const t = line.trim();
+    if (!t) continue;
+    const nums = t.split(/[,\s]+/).filter(s => s.length > 0);
+    if (nums.length) rows.push(nums);
+  }
+  return rows;
+}
+
+/* ============================================================
+ * 核心算法（严格照原Python）
+ * ============================================================ */
+
+// 预计算 C(15,5) 的 3003 个组合索引（只生成一次，全局复用）
+const COMBOS_15_5 = (function () {
+  const res = [];
+  for (let a = 0; a < 11; a++)
+    for (let b = a + 1; b < 12; b++)
+      for (let c = b + 1; c < 13; c++)
+        for (let d = c + 1; d < 14; d++)
+          for (let e = d + 1; e < 15; e++)
+            res.push([a, b, c, d, e]);
+  return res;
+})();
+
+function calculateUnitRemaining(unitData) {
+  // 把 8 期 3 位数展开成扁平数组 flat[24]，flat[y*3 + x] 表示第(y+1)期的第(x+1)位
+  const flat = new Array(24);
+  for (let y = 0; y < 8; y++) {
+    const s = unitData[y];
+    flat[y * 3]     = s.charCodeAt(0) - 48;
+    flat[y * 3 + 1] = s.charCodeAt(1) - 48;
+    flat[y * 3 + 2] = s.charCodeAt(2) - 48;
+  }
+  // 第 6/7/8 期对应位（fx = 百/十/个）
+  const t6 = [flat[15], flat[16], flat[17]];
+  const t7 = [flat[18], flat[19], flat[20]];
+  const t8 = [flat[21], flat[22], flat[23]];
+  const fC = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+  const sC = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+  const zC = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+
+  // 四层和值：idx（第1-5期）、idx+3（第2-6期）、idx+6（第3-7期）、idx+9（第4-8期）
+  for (let ci = 0; ci < COMBOS_15_5.length; ci++) {
+    const c = COMBOS_15_5[ci];
+    let s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+    for (let k = 0; k < 5; k++) {
+      const i = c[k];
+      s1 += flat[i];
+      s2 += flat[i + 3];
+      s3 += flat[i + 6];
+      s4 += flat[i + 9];
+    }
+    const t1 = s1 % 10, t2 = s2 % 10, t3 = s3 % 10, t4 = s4 % 10;
+    for (let fx = 0; fx < 3; fx++) {
+      if (t1 === t6[fx]) {
+        zC[fx][t2]++;
+        if (t2 === t7[fx]) {
+          sC[fx][t3]++;
+          if (t3 === t8[fx]) fC[fx][t4]++;
+        }
+      }
+    }
+  }
+
+  const out = [];
+  for (let fx = 0; fx < 3; fx++) {
+    const digits = [0,1,2,3,4,5,6,7,8,9];
+    digits.sort((a, b) => (fC[fx][b] - fC[fx][a]) || (sC[fx][b] - sC[fx][a]) || (zC[fx][b] - zC[fx][a]) || (a - b));
+    out.push(digits.join(''));
+  }
+  return out;
+}
+
+function markCharDual(originStr, targetChar, maxGapPos) {
+  const res = [];
+  for (let i = 0; i < originStr.length; i++) {
+    const c = originStr[i];
+    if (c === targetChar) res.push(i === maxGapPos ? 'G' : 'R');
+    else res.push(c);
+  }
+  return res.join('');
+}
+
+function getRedPos(coloredStr) {
+  for (let i = 0; i < coloredStr.length; i++) {
+    if (coloredStr[i] === 'R' || coloredStr[i] === 'G') return i;
+  }
+  return -1;
+}
+
+/* ============================================================
+ * 主分析
+ * ============================================================ */
+let globalRows = [], globalStats = null, globalParams = null;
+
+function runAnalysisCore(rawRows, params) {
+  const { targetRemainCount, checkRange, unitRows, compareOffset } = params;
+  const rawData = mergeRows(rawRows);
+  const totalLen = rawData.length;
+  const units = [];
+  for (let i = 0; i <= totalLen - unitRows; i++) units.push(rawData.slice(i, i + unitRows));
+
+  const stats = {};
+  for (const k of ["bai","shi","ge"]) {
+    stats[k] = { count: new Array(10).fill(0), currentNoShow: new Array(10).fill(0),
+                 maxNoShow: new Array(10).fill(0), prevNoShow: new Array(10).fill(0) };
+  }
+
+  const results = [];
+  for (let idx = 0; idx < units.length; idx++) {
+    const unit = units[idx];
+    const maxP = {};
+    for (const k of ["bai","shi","ge"]) maxP[k] = stats[k].currentNoShow.indexOf(Math.max(...stats[k].currentNoShow));
+
+    const cIdx = idx + compareOffset;
+    const date = getDrawDate(cIdx);
+    const [baiFull, shiFull, geFull] = calculateUnitRemaining(unit);
+
+    let takeNum = targetRemainCount;
+    if (takeNum <= 0 || takeNum > 10) takeNum = 10;
+    const bai = baiFull.slice(0, takeNum);
+    const shi = shiFull.slice(0, takeNum);
+    const ge = geFull.slice(0, takeNum);
+
+    let marked = { bai: null, shi: null, ge: null };
+    let actual = null, isHit = null;
+    if (cIdx < totalLen) {
+      actual = rawData[cIdx];
+      marked.bai = markCharDual(bai, actual[0], maxP.bai);
+      marked.shi = markCharDual(shi, actual[1], maxP.shi);
+      marked.ge = markCharDual(ge, actual[2], maxP.ge);
+      isHit = bai.indexOf(actual[0]) !== -1 && shi.indexOf(actual[1]) !== -1 && ge.indexOf(actual[2]) !== -1;
+    } else {
+      marked.bai = bai; marked.shi = shi; marked.ge = ge;
+    }
+
+    const poss = [getRedPos(marked.bai), getRedPos(marked.shi), getRedPos(marked.ge)];
+    let pn = null;
+    if (poss.every(p => p >= 0 && p < checkRange)) pn = `前${checkRange}`;
+    else if (poss.every(p => p >= (10 - checkRange) && p < 10)) pn = `后${checkRange}`;
+
+    results.push({ idx, cIdx, date, bai, shi, ge, baiFull, shiFull, geFull,
+                   marked, actual, isHit, pn, poss, maxP });
+
+    const cols = ["bai","shi","ge"];
+    for (let ci = 0; ci < 3; ci++) {
+      const s = stats[cols[ci]];
+      const p = poss[ci];
+      for (let i = 0; i < 10; i++) s.currentNoShow[i]++;
+      if (p !== -1) {
+        const gap = s.currentNoShow[p];
+        s.count[p]++;
+        s.prevNoShow[p] = s.count[p] > 1 ? gap : 0;
+        s.maxNoShow[p] = Math.max(s.maxNoShow[p], gap);
+        s.currentNoShow[p] = 0;
+      }
+    }
+  }
+  return { results, stats };
+}
+
+/* ============================================================
+ * 渲染
+ * ============================================================ */
+function renderDigitSeq(sortedStr, markedStr, isFull) {
+  let html = '<span class="srt">';
+  for (let i = 0; i < sortedStr.length; i++) {
+    const ch = sortedStr[i];
+    let cls = 'd plain';
+    if (markedStr && (markedStr[i] === 'R' || markedStr[i] === 'G')) {
+      cls = markedStr[i] === 'G' ? 'd hit-green' : 'd hit-red';
+    }
+    html += `<span class="${cls}">${ch}</span>`;
+  }
+  html += '</span>';
+  return html;
+}
+
+function renderHistory(results) {
+  const box = document.getElementById('historyBody');
+  let html = '';
+  results.forEach((r) => {
+    const bai = renderDigitSeq(r.bai, r.marked.bai);
+    const shi = renderDigitSeq(r.shi, r.marked.shi);
+    const ge  = renderDigitSeq(r.ge, r.marked.ge);
+    let drawPart;
+    if (!r.actual) {
+      drawPart = '︱待开 <span class="ok">✅✅</span>';
+    } else {
+      const mark = r.isHit ? '<span class="ok">✅</span>' : '<span class="no">❌</span>';
+      drawPart = `︱${GAMES[currentGame].shortName}${r.actual}${mark}`;
+    }
+    const pn = r.pn
+      ? ` <span class="pn">✅${r.pn}</span>`
+      : ` <span class="pn no">❌</span>`;
+    html += `<div class="term-line"><span class="pos">百</span>${bai} <span class="pos">十</span>${shi} <span class="pos">个</span>${ge} <span class="draw-part">${drawPart}</span><span class="date">${r.date}</span>${pn}</div>`;
+  });
+  box.innerHTML = html;
+  // 默认定位到最底部：打开即见最新50期，要看更早的往上滑即可
+  requestAnimationFrame(() => {
+    box.scrollTop = box.scrollHeight;
+  });
+}
+
+function renderStats(stats) {
+  const labels = { bai: '百', shi: '十', ge: '个' };
+  const keys = ['bai', 'shi', 'ge'];
+  const mf = {};
+  const sortedByCount = {};
+  for (const k of keys) {
+    mf[k] = stats[k].currentNoShow.indexOf(Math.max(...stats[k].currentNoShow));
+    sortedByCount[k] = [0,1,2,3,4,5,6,7,8,9].sort((a, b) => (stats[k].count[b] - stats[k].count[a]) || (a - b));
+  }
+
+  let html = '';
+  for (let i = 0; i < 10; i++) {
+    const cols = keys.map(k => {
+      const s = stats[k];
+      const pos = sortedByCount[k][i];
+      const txt = `${labels[k]}${pos}共${String(s.count[pos]).padStart(2,'0')}次` +
+                  `${String(s.currentNoShow[pos]).padStart(2,'0')}-${String(s.maxNoShow[pos]).padStart(2,'0')}` +
+                  `高${String(s.prevNoShow[pos]).padStart(2,'0')}`;
+      if (pos === mf[k]) {
+        return `<span style="color:var(--red)">${txt}</span>`;
+      }
+      return `<span>${txt}</span>`;
+    });
+    html += `<div class="term-line">${cols.join(' ')}</div>`;
+  }
+  document.getElementById('statsBody').innerHTML = html;
+}
+
+/* ============================================================
+ * 数字遗漏统计：每个数字的总遗漏与分位置遗漏
+ * ============================================================ */
+function computeOmission(rawRows) {
+  const data = mergeRows(rawRows);
+  const curAll = new Array(10).fill(0), prevAll = new Array(10).fill(0);
+  const curPos = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+  const prevPos = [new Array(10).fill(0), new Array(10).fill(0), new Array(10).fill(0)];
+
+  for (const s of data) {
+    const d = [s.charCodeAt(0) - 48, s.charCodeAt(1) - 48, s.charCodeAt(2) - 48];
+    for (let j = 0; j < 10; j++) {
+      if (d[0] === j || d[1] === j || d[2] === j) {
+        prevAll[j] = curAll[j];
+        curAll[j] = 0;
+      } else {
+        curAll[j]++;
+      }
+      for (let fx = 0; fx < 3; fx++) {
+        if (d[fx] === j) {
+          prevPos[fx][j] = curPos[fx][j];
+          curPos[fx][j] = 0;
+        } else {
+          curPos[fx][j]++;
+        }
+      }
+    }
+  }
+  return { curAll, prevAll, curPos, prevPos };
+}
+
+function renderOmissionCards(boxId, cols, topId) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const topBox = topId ? document.getElementById(topId) : null;
+  if (topBox) {
+    const parts = cols.map(c => {
+      const top = c.data.indexOf(Math.max(...c.data));
+      return `${c.tag} ${top}（${c.data[top]}期）`;
+    });
+    topBox.textContent = '目前遗漏最高：' + parts.join(' · ');
+  }
+
+  let html = '';
+  for (const c of cols) {
+    const len = c.data.length;
+    const order = [];
+    for (let j = 0; j < len; j++) order.push(j);
+    order.sort((a, b) => (c.data[b] - c.data[a]) || (a - b));
+    const max = Math.max(...c.data) || 1;
+    const cardCls = 'omit-card' + (c.cols ? ` cols-${c.cols}` : '');
+    html += `<div class="${cardCls}"><h3>${c.name}</h3><div class="omit-rows">`;
+    order.forEach((j, i) => {
+      const v = c.data[j];
+      const pct = v > 0 ? Math.max(v / max * 100, 6) : 0;
+      const cls = 'omit-row' + (v === 0 ? ' neg' : (i === 0 ? ' top' : ''));
+      const shown = v === 0 ? -c.prev[j] : v;
+      html += `<div class="${cls}"><span class="d">${j}</span>` +
+              `<span class="bar"><i style="width:${pct}%"></i></span>` +
+              `<span class="v">${shown}</span></div>`;
+    });
+    html += '</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+function renderOmission(rawRows) {
+  const { curAll, prevAll, curPos, prevPos } = computeOmission(rawRows);
+  const cols = [
+    { tag: '总', name: '总遗漏', data: curAll, prev: prevAll },
+    { tag: '百位', name: '百位遗漏', data: curPos[0], prev: prevPos[0] },
+    { tag: '十位', name: '十位遗漏', data: curPos[1], prev: prevPos[1] },
+    { tag: '个位', name: '个位遗漏', data: curPos[2], prev: prevPos[2] }
+  ];
+  renderOmissionCards('omitGrid', cols, 'omitTop');
+}
+
+/* ============================================================
+ * 和尾遗漏：百十和尾、百个和尾、十个和尾(各0-9)
+ * ============================================================ */
+function computeSumOmission(rawRows) {
+  const data = mergeRows(rawRows);
+  function scan(fn, len) {
+    const cur = new Array(len).fill(0), prev = new Array(len).fill(0);
+    for (const s of data) {
+      const d = [s.charCodeAt(0) - 48, s.charCodeAt(1) - 48, s.charCodeAt(2) - 48];
+      const v = fn(d);
+      for (let j = 0; j < len; j++) {
+        if (j === v) { prev[j] = cur[j]; cur[j] = 0; }
+        else cur[j]++;
+      }
+    }
+    return { cur, prev };
+  }
+  const s1 = scan(d => (d[0] + d[1]) % 10, 10);
+  const s2 = scan(d => (d[0] + d[2]) % 10, 10);
+  const s3 = scan(d => (d[1] + d[2]) % 10, 10);
+  return [
+    { tag: '百十', name: '百十位和尾遗漏', data: s1.cur, prev: s1.prev },
+    { tag: '百个', name: '百个位和尾遗漏', data: s2.cur, prev: s2.prev },
+    { tag: '十个', name: '十个位和尾遗漏', data: s3.cur, prev: s3.prev }
+  ];
+}
+
+function renderSumOmission(rawRows) {
+  renderOmissionCards('sumOmitGrid', computeSumOmission(rawRows), 'sumOmitTop');
+}
+
+/* ============================================================
+ * 交互
+ * ============================================================ */
+function getParams() {
+  // 固定参数（与原 Python 脚本一致）
+  return {
+    targetRemainCount: 0,
+    checkRange: 6,
+    unitRows: 8,
+    compareOffset: 8
+  };
+}
+
+/* ============================================================
+ * 模式2：意向码 + 杀数 + 组三标记
+ * ============================================================ */
+function isGroupThreeAim(code) {
+  const s = new Set(code.split(''));
+  return s.size === 2;
+}
+function getSpanAim(code) {
+  const nums = code.split('').map(Number);
+  return Math.max(...nums) - Math.min(...nums);
+}
+function getKillNumsAim(code) {
+  const h = +code[0], t = +code[1], u = +code[2];
+  const sp = getSpanAim(code);
+  return [(sp + h + t) % 10, (sp + h + u) % 10, (sp + t + u) % 10];
+}
+function checkSingleKillAim(killList, targetCode) {
+  const digits = targetCode.split('').map(Number);
+  return killList.map(n => digits.includes(n) ? '❌' : '✅').join('');
+}
+function calcIntentionAim(three) {
+  const h = three.map(s => +s[0]);
+  const t = three.map(s => +s[1]);
+  const u = three.map(s => +s[2]);
+  const g1 = `${(h[0]+h[1]+h[2])%10}${(t[0]+t[1]+t[2])%10}${(u[0]+u[1]+u[2])%10}`;
+  const g2 = `${Math.abs(h[0]-h[1]-h[2])%10}${Math.abs(t[0]-t[1]-t[2])%10}${Math.abs(u[0]-u[1]-u[2])%10}`;
+  const g3Val = (h[2]*4 + t[2]*9 + u[2]*9 + 3) * 0.9;
+  const g3 = Math.round(g3Val * 10) / 10;
+  let g3Out;
+  if (Number.isInteger(g3)) g3Out = String(g3);
+  else g3Out = String(g3).replace('.', '');
+  return `${g1}-${g2}-${g3Out}`;
+}
+function getMarkAndRedAim(cfgCode, aimCode) {
+  const setCfg = new Set(cfgCode.split(''));
+  const [g1, g2, g3] = aimCode.split('-');
+  const g3Str = String(g3);
+  const m1 = [...setCfg].some(d => g1.includes(d)) ? '✅' : '❌';
+  const m2 = [...setCfg].some(d => g2.includes(d)) ? '✅' : '❌';
+  const m3 = [...setCfg].some(d => g3Str.includes(d)) ? '✅' : '❌';
+  const mark = m1 + m2 + m3;
+  const redNum = (text, numSet) => {
+    let res = '';
+    for (const ch of text) {
+      res += numSet.has(ch) ? `<span class="red">${ch}</span>` : ch;
+    }
+    return res;
+  };
+  const g1Red = redNum(g1, setCfg);
+  const g2Red = redNum(g2, setCfg);
+  const g3Red = redNum(g3Str, setCfg);
+  const redAim = `${g1Red}-${g2Red}-${g3Red}`;
+  return { mark, redAim };
+}
+
+function runAimAnalysis(rawRows) {
+  const rawData = mergeRows(rawRows);
+  const totalLen = rawData.length;
+  const results = [];
+  let latestAimCode = '';
+
+  for (let i = 0; i < totalLen - 2; i++) {
+    const three = rawData.slice(i, i + 3);
+    const codeOrigin = calcIntentionAim(three);
+
+    if (i + 3 < totalLen) {
+      const nowCode = rawData[i + 3];
+      const isGT = isGroupThreeAim(nowCode);
+      const prevCode = rawData[i + 2];
+      const killList = getKillNumsAim(prevCode);
+      const killStr = killList.join('');
+      const killMark = checkSingleKillAim(killList, nowCode);
+      const { mark: aimMark, redAim } = getMarkAndRedAim(nowCode, codeOrigin);
+
+      const openDigitSet = new Set(nowCode.split(''));
+      const aimAllDigit = new Set(codeOrigin.replace(/-/g, '').split(''));
+      const fullCover = [...openDigitSet].every(d => aimAllDigit.has(d));
+
+      results.push({ nowCode, isGT, killStr, killMark, aimMark, redAim, fullCover });
+    } else {
+      latestAimCode = codeOrigin;
+    }
+  }
+
+  const latestCode = rawData[rawData.length - 1];
+  const latestKill = getKillNumsAim(latestCode);
+  const latestKillStr = latestKill.join('');
+
+  return { results, latestKillStr, latestAimCode };
+}
+
+function renderAimHistory(aimData) {
+  const box = document.getElementById('aimHistoryBody');
+  const suffix = document.getElementById('aimSuffix');
+  const { results, latestKillStr, latestAimCode } = aimData;
+
+  // 逐字符给 ❌/✅ 着色：❌ 红，✅ 绿
+  const colorMarks = (str) => [...str]
+    .map(c => c === '❌' ? `<span class="bad">${c}</span>` : `<span class="good">${c}</span>`)
+    .join('');
+
+  let html = '';
+  results.forEach(r => {
+    const openClass = r.isGT ? 'open gt' : 'open';
+    const coverTag = r.fullCover ? '<span class="cover">✅</span>' : '';
+    html += `<div class="aim-line">
+      <span class="grp"><span class="lbl">开</span><span class="${openClass}">${r.nowCode}</span></span>
+      <span class="grp"><span class="lbl">杀</span><span class="kill-num">${r.killStr}</span></span>
+      <span class="marks">${colorMarks(r.killMark)}</span>
+      <span class="marks">${colorMarks(r.aimMark)}</span>
+      <span class="aim-code">${r.redAim}</span>${coverTag}
+    </div>`;
+  });
+  box.innerHTML = html;
+  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+
+  // 末行：左侧杀数+意向码，右侧复制按钮
+  suffix.innerHTML = `<span class="aim-text">杀<span class="kill">${latestKillStr}</span>  <span class="aim">${latestAimCode}</span></span>` +
+    `<button class="copy-btn" onclick="copyLatestAim(this)">复制</button>`;
+  // 复制内容：杀数 + 空格 + 意向码，例如 "801 526-960-513"
+  suffix.dataset.copy = `${latestKillStr} ${latestAimCode}`;
+}
+
+/* 复制末行「杀数 + 意向码」到剪贴板 */
+function copyLatestAim(btn) {
+  const text = document.getElementById('aimSuffix').dataset.copy || '';
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = '已复制';
+    btn.classList.add('done');
+    setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  cb();
+}
+
+/* 分析模式本地持久化：刷新或关闭页面后保留上次选择 */
+const MODE_STORAGE_KEY = 'lottery3d_analysis_mode';
+function saveAnalysisMode() {
+  try { localStorage.setItem(MODE_STORAGE_KEY, currentMode); } catch (e) {}
+}
+function loadAnalysisMode() {
+  try {
+    const m = localStorage.getItem(MODE_STORAGE_KEY);
+    if (m === 'sort' || m === 'aim' || m === 'ledger' || m === 'batch') return m;
+  } catch (e) {}
+  return 'sort';
+}
+function applyModeUI(mode) {
+  document.querySelectorAll('#modeSwitch button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+  });
+  document.getElementById('sortPanel').style.display = (mode === 'sort') ? '' : 'none';
+  document.getElementById('aimPanel').style.display = (mode === 'aim') ? '' : 'none';
+  document.getElementById('ledgerPanel').style.display = (mode === 'ledger') ? '' : 'none';
+  document.getElementById('batchPanel').style.display = (mode === 'batch') ? '' : 'none';
+  // 离开上号时若仍在全屏，自动退出
+  if (mode !== 'batch' && document.fullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+  // 台账显示后重新对齐历史列宽
+  if (mode === 'ledger' && typeof window.__ledgerFit === 'function') {
+    requestAnimationFrame(function () { window.__ledgerFit(); });
+  }
+}
+
+/* 数据更新后，两个模式都重新计算渲染，最后停留在用户当前选择的模式 */
+function refreshAllModes() {
+  const saved = currentMode;
+  // 先跑排序模式（计算+渲染）
+  currentMode = 'sort';
+  runAnalysis();
+  // 再跑意向码模式（计算+渲染）
+  currentMode = 'aim';
+  runAnalysis();
+  // 恢复到用户当前选择的模式并正确显示面板
+  currentMode = saved;
+  applyModeUI(saved);
+}
+
+/* 切换分析模式：排序 / 意向 / 工作簿 */
+function switchMode(mode) {
+  if (mode === currentMode) return;
+  currentMode = mode;
+  saveAnalysisMode();
+  applyModeUI(mode);
+  // 台账模式不依赖开奖数据，无需重新计算
+  if (mode === 'sort' || mode === 'aim') runAnalysis();
+}
+
+/* 上号真全屏：让 iframe 占满整个屏幕（子页面里的 fixed 浮层随之铺满） */
+function toggleBatchFullscreen() {
+  const panel = document.getElementById('batchPanel');
+  if (!panel) return;
+  if (document.fullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen();
+  } else if (panel.requestFullscreen) {
+    panel.requestFullscreen();
+  }
+}
+document.addEventListener('fullscreenchange', function () {
+  const btn = document.getElementById('batchFullBtn');
+  if (btn) btn.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+});
+window.toggleBatchFullscreen = toggleBatchFullscreen;
+
+function runAnalysis() {
+  if (currentMode === 'ledger') return;
+  const text = document.getElementById('rawData').value;
+  const rows = parseInput(text);
+  if (!rows.length) { alert('请输入有效数据'); return; }
+  saveGameData();
+
+  if (currentMode === 'aim') {
+    // 模式2：意向码 + 杀数 + 组三
+    const aimData = runAimAnalysis(rows);
+    renderAimHistory(aimData);
+  } else {
+    // 模式1：排序
+    const params = getParams();
+    globalParams = params;
+    const { results, stats } = runAnalysisCore(rows, params);
+    globalRows = results; globalStats = stats;
+    renderHistory(results);
+    renderStats(stats);
+    renderOmission(rows);
+    renderSumOmission(rows);
+  }
+}
+
+function loadSample() {
+  const saved = getSavedGameData();
+  document.getElementById('rawData').value = saved || GAMES[currentGame].sample.map(r => r.join(',')).join('\n');
+}
+
+/* 切换玩法：联动标题、Logo、接口类型、样本数据，并重新运行 */
+function switchGame(game) {
+  if (!GAMES[game] || game === currentGame) return;
+  currentGame = game;
+  saveCurrentGame();
+  applyGameUI(game);
+  // 载入对应样本并重新分析
+  loadSample();
+  runAnalysis();
+}
+
+/* ============================================================
+ * 自动更新：从福彩3D公开接口拉取最新开奖，按号码对齐补全缺失数据
+ * ============================================================ */
+async function fetchLatestDraws(game) {
+  const g = game || currentGame;
+  const url = 'https://api.huiniao.top/interface/home/lotteryHistory?type=' + GAMES[g].apiType + '&page=1&limit=300';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('请求失败 ' + res.status);
+  const j = await res.json();
+  if (!j || !j.data || !j.data.data || !Array.isArray(j.data.data.list)) {
+    throw new Error('接口返回格式异常');
+  }
+  return j.data.data.list; // 按日期 新 -> 旧
+}
+
+function seqIndexOf(arr, seq) {
+  outer:
+  for (let i = 0; i + seq.length <= arr.length; i++) {
+    for (let k = 0; k < seq.length; k++) {
+      if (arr[i + k] !== seq[k]) continue outer;
+    }
+    return i;
+  }
+  return -1;
+}
+
+/* 更新单个玩法：拉取最新开奖、与本地数据对齐补全、写回该玩法的 localStorage
+ * 返回 { game, added, fresh }；对不齐或为空则抛错，由调用方跳过 */
+async function updateOneGame(game) {
+  const list = await fetchLatestDraws(game);
+  const toNum = it => String(it.one) + String(it.two) + String(it.three);
+  const remote = list.map(toNum); // 新 -> 旧
+
+  // 本地数据：当前玩法则取输入框实时内容，否则取该玩法的存档/样本
+  const text = (game === currentGame)
+    ? document.getElementById('rawData').value
+    : (getSavedGameData(game) || GAMES[game].sample.map(r => r.join(',')).join('\n'));
+  const local = mergeRows(parseInput(text));
+  if (!local.length) throw new Error('本地数据为空');
+
+  // 用本地最新若干期做指纹，在接口数据里定位，越长的指纹越可靠
+  let matched = -1;
+  for (let len = Math.min(local.length, 12); len >= 1; len--) {
+    const tail = local.slice(-len).slice().reverse(); // 新 -> 旧
+    const idx = seqIndexOf(remote, tail);
+    if (idx >= 0) { matched = idx; break; }
+  }
+  if (matched < 0) throw new Error('无法与最新开奖数据对齐');
+
+  // remote[0 .. matched-1] 是本地缺失的新数据（新 -> 旧），反转为 旧 -> 新
+  const fresh = remote.slice(0, matched).slice().reverse();
+  if (!fresh.length) return { game, added: 0, fresh };
+
+  // 合并并按每 8 期一行写回该玩法的存档
+  const merged = local.concat(fresh);
+  const lines = [];
+  for (let i = 0; i < merged.length; i += 8) {
+    lines.push(merged.slice(i, i + 8).join(','));
+  }
+  localStorage.setItem(STORAGE_PREFIX + game, lines.join('\n'));
+  return { game, added: fresh.length, fresh };
+}
+
+async function autoUpdate() {
+  const btn = document.getElementById('updateBtn');
+  const old = btn.textContent;
+  btn.textContent = '更新中…';
+  btn.classList.add('active');
+  try {
+    // 依次更新福彩3D、排列三；某个对不齐则跳过，不影响另一个
+    const results = [];
+    for (const game of ['fcsd', 'pls']) {
+      try {
+        results.push(await updateOneGame(game));
+      } catch (e) {
+        results.push({ game, error: e.message });
+      }
+    }
+
+    // 重新载入当前玩法数据，并把两个模式都重新计算渲染，最后停在当前画面
+    loadSample();
+    refreshAllModes();
+
+    // 汇总提示
+    const parts = results.map(r => {
+      const nm = GAMES[r.game].name;
+      if (r.error) return nm + '：跳过（' + r.error + '）';
+      if (!r.added) return nm + '：已最新';
+      const tail = r.fresh.slice(-3).map(s => s.slice(0, 3)).join('、');
+      return nm + '：补全 ' + r.added + ' 期（' + tail + '）';
+    });
+    alert('更新完成\n' + parts.join('\n'));
+  } catch (e) {
+    alert('更新失败：' + e.message);
+  } finally {
+    btn.textContent = old;
+    btn.classList.remove('active');
+  }
+}
+
+window.runAnalysis = runAnalysis;
+window.autoUpdate = autoUpdate;
+window.switchGame = switchGame;
+
+document.addEventListener('DOMContentLoaded', function() {
+  // 恢复上次选择的玩法（刷新/关闭页面后不回到默认的福彩3D）
+  currentGame = loadCurrentGame();
+  applyGameUI(currentGame);
+  // 恢复上次选择的分析模式（排序 / 意向）
+  currentMode = loadAnalysisMode();
+  applyModeUI(currentMode);
+  loadSample();
+  runAnalysis();
+});
+</script>
+
+<!-- ========== 模式3：工作簿台账逻辑（独立命名空间 ldg-） ========== -->
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "note-ledger-v4";
+  var POS_OLD = {"+":"1","-":"2","*":"3","/":"4"};   // 兼容旧的 + - * / 位置符
+
+  var state = { notes1:"", notes2:"", prev:"", draw:"", settleSig:"", people:[] };
+  ["胆","四","吴","海"].forEach(function(n,i){
+    state.people.push({ id:"p"+i, name:n, dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" });
+  });
+
+  /* ---------- 存取 ---------- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && s.people && s.people.length) state = s;
+      }
+    }catch(e){}
+    state.people.forEach(function(p){
+      if(typeof p.histText !== "string") p.histText = "";
+      if(typeof p.khistText !== "string") p.khistText = "";
+      p.histText = normHist(p.histText);
+      p.khistText = normHist(p.khistText);
+    });
+  }
+  // 每次改动立即写进浏览器本地存储，刷新、关闭、退出都不会丢
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ---------- 工具 ---------- */
+  function drawDigits(){
+    return String(state.draw||"").replace(/[^0-9]/g,"").split("").filter(Boolean);
+  }
+  function tokensOf(raw){
+    return String(raw||"").split(/[^0-9]+/).filter(Boolean);
+  }
+  // 历史框解析：✅ + 位置数字（如 ✅23）算一天；❌ 或 0/x 算一天错；漏 算一天没写；最多保留最近 10 天
+  function splitMarks(text){
+    var s = String(text||""), days = [], cur = null, i = 0;
+    while(i < s.length){
+      var ch = s.charAt(i);
+      if(ch === "✅" || ch === "✔" || ch === "√" || ch === "v" || ch === "V"){
+        cur = { ok:true, pos:"" };
+        days.push(cur); i++; continue;
+      }
+      if(ch === "漏"){
+        days.push({ ok:null, pos:"" }); cur = null; i++; continue;
+      }
+      if(ch === "❌" || ch === "✖" || ch === "×" || ch === "x" || ch === "X" ||
+         ch === "0" || ch === "o" || ch === "O"){
+        days.push({ ok:false, pos:"" }); cur = null; i++; continue;
+      }
+      var num = (ch >= "1" && ch <= "4") ? ch : (POS_OLD[ch] || "");
+      if(num){
+        if(cur && cur.ok){
+          if(cur.pos.indexOf(num) === -1) cur.pos += num;
+        }else{
+          cur = { ok:true, pos:num };
+          days.push(cur);
+        }
+      }
+      i++;
+    }
+    return days.slice(-10);
+  }
+  function normHist(text){
+    return splitMarks(text).map(function(d){
+      if(d.ok === null) return "漏";
+      return d.ok ? "✅" + d.pos.split("").sort().join("") : "❌";
+    }).join("");
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = document.getElementById("ldgToast");
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2000);
+  }
+
+  // 胆码：其中一位对就算对（✅），数字标出是胆码框里第几位对
+  function danToday(p, ds){
+    var code = String(p.dan||"").replace(/[^0-9]/g,"").slice(0,4);
+    var drawSet = {};
+    ds.forEach(function(d){ drawSet[d] = true; });
+    var pos = "";
+    for(var i=0;i<code.length;i++){
+      if(drawSet[code.charAt(i)]) pos += (i+1);
+    }
+    return { ok: pos.length > 0, syms: pos };
+  }
+  // 杀号：一个都没出现才算对（✅）
+  function killToday(p, ds){
+    var bad = tokensOf(p.kill).filter(function(tk){
+      if(ds.indexOf(tk) !== -1) return true;
+      var all = true;
+      for(var i=0;i<tk.length;i++){ if(ds.indexOf(tk.charAt(i)) === -1){ all = false; break; } }
+      return all;
+    });
+    return { ok: bad.length === 0, bad: bad };
+  }
+
+  /* ---------- 渲染 ---------- */
+  function esc(s){
+    return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function lineHTML(p, kind){
+    var h = '<div class="ldg-line" data-id="'+p.id+'">';
+    h += '<input class="ldg-nm" data-f="name" maxlength="4" value="'+esc(p.name)+'">';
+    if(kind === "dan"){
+      h += '<input class="ldg-hist" data-f="histText" maxlength="40" value="'+esc(p.histText)+'">';
+      h += '<span class="ldg-auto" data-auto></span>';
+      h += '<input class="ldg-code" data-f="dan" inputmode="numeric" maxlength="4" placeholder="胆码" value="'+esc(p.dan)+'">';
+      h += '<input class="ldg-note" data-f="note" placeholder="备注框" value="'+esc(p.note)+'">';
+    }else{
+      h += '<input class="ldg-hist" data-f="khistText" maxlength="40" value="'+esc(p.khistText)+'">';
+      h += '<span class="ldg-auto" data-auto></span>';
+      h += '<input class="ldg-code" data-f="kill" placeholder="杀号" value="'+esc(p.kill)+'">';
+      h += '<input class="ldg-note" data-f="killNote" placeholder="备注框" value="'+esc(p.killNote)+'">';
+    }
+    h += '<button class="ldg-del" title="删除">×</button>';
+    return h + '</div>';
+  }
+
+  function buildLists(){
+    var dl = document.getElementById("ldgDanList");
+    var kl = document.getElementById("ldgKillList");
+    if(!dl || !kl) return;
+    dl.innerHTML = state.people.map(function(p){ return lineHTML(p,"dan"); }).join("");
+    kl.innerHTML = state.people.map(function(p){ return lineHTML(p,"kill"); }).join("");
+    fitAllHist();
+  }
+
+  // 整页统一：所有行历史框等宽（取最长那行），放不下就统一缩小字号，保证号码框上下对齐
+  function fitAllHist(){
+    var rows = document.querySelectorAll("#ledgerPanel .ldg-line");
+    if(!rows.length) return;
+    var probe = document.getElementById("ldgProbe");
+    if(!probe) return;
+    var mobile = (window.matchMedia && window.matchMedia("(max-width:560px)").matches);
+    var base = mobile ? 13 : 15;
+
+    var maxEm = 6;                       // 初始最小宽度，保证空表也整齐
+    for(var i=0;i<rows.length;i++){
+      var hist = rows[i].querySelector(".ldg-hist");
+      if(!hist) continue;
+      var cs = window.getComputedStyle(hist);
+      probe.style.fontFamily = cs.fontFamily;
+      probe.style.letterSpacing = cs.letterSpacing;
+      probe.style.fontSize = base + "px";
+      probe.textContent = hist.value || "";
+      var em = (probe.offsetWidth + 10) / base;
+      if(em > maxEm) maxEm = em;
+    }
+
+    var chosen = 11;
+    for(var f = base; f >= 11; f--){
+      var fits = true;
+      for(var j=0;j<rows.length;j++){
+        rows[j].style.fontSize = f + "px";
+        var h = rows[j].querySelector(".ldg-hist");
+        if(h) h.style.width = maxEm.toFixed(2) + "em";
+        if(rows[j].scrollWidth > rows[j].clientWidth + 1) fits = false;
+      }
+      if(fits){ chosen = f; break; }
+    }
+    for(var k=0;k<rows.length;k++) rows[k].style.fontSize = chosen + "px";
+  }
+
+  function paint(){
+    var ds = drawDigits();
+
+    state.people.forEach(function(p){
+      var row = document.querySelector('#ldgDanList .ldg-line[data-id="'+p.id+'"]');
+      if(row){
+        var cells = row.querySelector("[data-auto]");
+        var d = danToday(p, ds);
+        var hasDan = String(p.dan||"").replace(/[^0-9]/g,"").length;
+        cells.className = "ldg-auto " + (d.ok ? "d" : "x");
+        cells.textContent = (ds.length && hasDan) ? (d.ok ? "✅" + d.syms : "❌") : "";
+      }
+      var krow = document.querySelector('#ldgKillList .ldg-line[data-id="'+p.id+'"]');
+      if(krow){
+        var kc = krow.querySelector("[data-auto]");
+        var k = killToday(p, ds);
+        var has = ds.length && tokensOf(p.kill).length;
+        kc.className = "ldg-auto " + (k.ok ? "d" : "x");
+        kc.textContent = has ? (k.ok ? "✅" : "❌") : "";
+      }
+    });
+
+    var ref = document.getElementById("ldgDrawRef");
+    if(ref) ref.textContent = ds.join(" ") || "—";
+  }
+
+  /* ---------- 结算 ---------- */
+  function settleSigOf(){
+    var parts = [String(state.draw||"").replace(/[^0-9]/g,"")];
+    state.people.forEach(function(p){
+      parts.push(String(p.dan||"") + "/" + String(p.kill||""));
+    });
+    return new Date().toDateString() + "#" + parts.join("|");
+  }
+
+  function settle(){
+    var ds = drawDigits();
+    if(!ds.length){ toast("请先填写「今天开」的号码"); return; }
+    var sig = settleSigOf();
+    if(state.settleSig === sig && !confirm("今天这一组号已经结算过了，还要再结算一次吗？")) return;
+
+    var hasDan = state.people.some(function(p){ return String(p.dan||"").replace(/[^0-9]/g,"").length; });
+    var hasKill = state.people.some(function(p){ return tokensOf(p.kill).length; });
+    if(!hasDan && !hasKill){ toast("请先填写胆码或杀号"); return; }
+
+    var danN = 0, killN = 0, missN = 0;
+    state.people.forEach(function(p){
+      if(String(p.dan||"").replace(/[^0-9]/g,"").length){
+        var d = danToday(p, ds);
+        p.histText = normHist((p.histText||"") + (d.ok ? "✅" + d.syms : "❌"));
+        danN++;
+      }else{
+        p.histText = normHist((p.histText||"") + "漏");
+        missN++;
+      }
+      if(tokensOf(p.kill).length){
+        var k = killToday(p, ds);
+        p.khistText = normHist((p.khistText||"") + (k.ok ? "✅" : "❌"));
+        killN++;
+      }else{
+        p.khistText = normHist((p.khistText||"") + "漏");
+        missN++;
+      }
+    });
+
+    state.settleSig = sig;
+    // 结算完自动清空胆码框和杀号框（历史、名字、备注保留）
+    state.people.forEach(function(p){ p.dan = ""; p.kill = ""; });
+    save(); buildLists(); paint();
+    toast("已结算：胆码 " + danN + " 人 · 杀号 " + killN + " 人" + (missN ? " · 漏 " + missN + " 项" : "") + "，号码已清空");
+  }
+
+  /* ---------- 事件 ---------- */
+  function bindList(listId){
+    var list = document.getElementById(listId);
+    if(!list) return;
+    list.addEventListener("input", function(e){
+      var el = e.target;
+      if(!el.dataset || !el.dataset.f) return;
+      var row = el.closest(".ldg-line");
+      if(!row) return;
+      var p = null;
+      for(var i=0;i<state.people.length;i++){
+        if(state.people[i].id === row.dataset.id){ p = state.people[i]; break; }
+      }
+      if(!p) return;
+      var v = el.value;
+      if(el.dataset.f === "dan"){
+        v = v.replace(/[^0-9]/g,"").slice(0,4);
+        if(el.value !== v) el.value = v;
+      }else if(el.dataset.f === "histText" || el.dataset.f === "khistText"){
+        v = normHist(v);
+        if(el.value !== v){ el.value = v; }
+        fitAllHist();
+      }
+      p[el.dataset.f] = v;
+      save(); paint();
+    });
+    list.addEventListener("click", function(e){
+      if(!e.target.classList.contains("ldg-del")) return;
+      var row = e.target.closest(".ldg-line");
+      if(!row) return;
+      state.people = state.people.filter(function(x){ return x.id !== row.dataset.id; });
+      save(); buildLists(); paint();
+    });
+  }
+
+  function bind(){
+    var draw = document.getElementById("ldgDraw");
+    var prev = document.getElementById("ldgPrev");
+    if(!draw || !prev) return;
+    draw.value = state.draw || "";
+    prev.value = state.prev || "";
+    draw.addEventListener("input", function(){ state.draw = draw.value; save(); paint(); });
+    prev.addEventListener("input", function(){ state.prev = prev.value; save(); });
+
+    var n1 = document.getElementById("ldgNotes1");
+    var n2 = document.getElementById("ldgNotes2");
+    n1.value = state.notes1 || "";
+    n2.value = state.notes2 || "";
+    n1.addEventListener("input", function(){ state.notes1 = n1.value; save(); });
+    n2.addEventListener("input", function(){ state.notes2 = n2.value; save(); });
+
+    bindList("ldgDanList");
+    bindList("ldgKillList");
+
+    document.getElementById("ldgAddRow").addEventListener("click", function(){
+      state.people.push({ id:"p"+Date.now().toString(36), name:"", dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" });
+      save(); buildLists(); paint();
+      var last = document.querySelector("#ldgDanList .ldg-line:last-child .ldg-nm");
+      if(last) last.focus();
+    });
+
+    document.getElementById("ldgSettleBtn").addEventListener("click", settle);
+
+    // 关闭、刷新、切到后台前，再存一次，确保数据不丢
+    window.addEventListener("beforeunload", save);
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "hidden") save();
+    });
+    window.addEventListener("resize", fitAllHist);
+  }
+
+  load();
+  bind();
+  buildLists();
+  paint();
+
+  // 供模式切换时重新对齐历史列宽
+  window.__ledgerFit = fitAllHist;
+})();
+</script>
+</body>
+</html>
