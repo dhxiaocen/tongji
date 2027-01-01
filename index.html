@@ -1575,7 +1575,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function tokensOf(raw){
     return String(raw||"").split(/[^0-9]+/).filter(Boolean);
   }
-  // 历史框解析：✅ + 位置数字（如 ✅23）算一天；❌ 或 0/x 算一天错；漏 算一天没写；最多保留最近 10 天
+  // 历史框解析：✅/❌ + 位置数字（如 ✅23、❌2）算一天；单独的 ❌ 或 0/x 算一天错；漏 算一天没写；最多保留最近 10 天
   function splitMarks(text){
     var s = String(text||""), days = [], cur = null, i = 0;
     while(i < s.length){
@@ -1589,11 +1589,12 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       if(ch === "❌" || ch === "✖" || ch === "×" || ch === "x" || ch === "X" ||
          ch === "0" || ch === "o" || ch === "O"){
-        days.push({ ok:false, pos:"" }); cur = null; i++; continue;
+        cur = { ok:false, pos:"" };
+        days.push(cur); i++; continue;
       }
-      var num = (ch >= "1" && ch <= "4") ? ch : (POS_OLD[ch] || "");
+      var num = (ch >= "1" && ch <= "9") ? ch : (POS_OLD[ch] || "");
       if(num){
-        if(cur && cur.ok){
+        if(cur){
           if(cur.pos.indexOf(num) === -1) cur.pos += num;
         }else{
           cur = { ok:true, pos:num };
@@ -1607,7 +1608,8 @@ document.addEventListener('DOMContentLoaded', function() {
   function normHist(text){
     return splitMarks(text).map(function(d){
       if(d.ok === null) return "漏";
-      return d.ok ? "✅" + d.pos.split("").sort().join("") : "❌";
+      var p = d.pos.split("").sort().join("");
+      return d.ok ? "✅" + p : "❌" + p;
     }).join("");
   }
 
@@ -1632,15 +1634,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     return { ok: pos.length > 0, syms: pos };
   }
-  // 杀号：一个都没出现才算对（✅）
+  // 杀号：只要有一个数字与今天的开奖号重叠就算错（❌），并标出错在杀号框里的第几位；全部不出现才算对（✅）
   function killToday(p, ds){
-    var bad = tokensOf(p.kill).filter(function(tk){
-      if(ds.indexOf(tk) !== -1) return true;
-      var all = true;
-      for(var i=0;i<tk.length;i++){ if(ds.indexOf(tk.charAt(i)) === -1){ all = false; break; } }
-      return all;
-    });
-    return { ok: bad.length === 0, bad: bad };
+    var digits = String(p.kill||"").replace(/[^0-9]/g,"");
+    var pos = "";
+    for(var i=0;i<digits.length;i++){
+      if(ds.indexOf(digits.charAt(i)) !== -1){
+        if(pos.indexOf(String(i+1)) === -1) pos += (i+1);
+      }
+    }
+    return { ok: pos.length === 0, syms: pos };
   }
 
   /* ---------- 渲染 ---------- */
@@ -1730,9 +1733,9 @@ document.addEventListener('DOMContentLoaded', function() {
       if(!krow) return;
       var kc = krow.querySelector("[data-auto]");
       var k = killToday(p, ds);
-      var has = ds.length && tokensOf(p.kill).length;
+      var has = ds.length && String(p.kill||"").replace(/[^0-9]/g,"").length;
       kc.className = "ldg-auto " + (k.ok ? "d" : "x");
-      kc.textContent = has ? (k.ok ? "✅" : "❌") : "";
+      kc.textContent = has ? (k.ok ? "✅" : "❌" + k.syms) : "";
     });
 
     var ref = document.getElementById("ldgDrawRef");
@@ -1769,9 +1772,9 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
     state.killPeople.forEach(function(p){
-      if(tokensOf(p.kill).length){
+      if(String(p.kill||"").replace(/[^0-9]/g,"").length){
         var k = killToday(p, ds);
-        p.khistText = normHist((p.khistText||"") + (k.ok ? "✅" : "❌"));
+        p.khistText = normHist((p.khistText||"") + (k.ok ? "✅" : "❌" + k.syms));
         killN++;
       }else{
         p.khistText = normHist((p.khistText||"") + "漏");
