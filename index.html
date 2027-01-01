@@ -524,6 +524,9 @@
     <div class="section-title"><span class="dot"></span>杀号</div>
     <div class="ldg-refline">今天开：<b id="ldgDrawRef">—</b></div>
     <div id="ldgKillList"></div>
+    <div class="ldg-btnrow">
+      <button class="ldg-add" id="ldgAddRowKill">＋ 添加一行</button>
+    </div>
 
     <div class="ldg-sep">分隔符==================================================</div>
 
@@ -1516,9 +1519,13 @@ document.addEventListener('DOMContentLoaded', function() {
   var KEY = "note-ledger-v4";
   var POS_OLD = {"+":"1","-":"2","*":"3","/":"4"};   // 兼容旧的 + - * / 位置符
 
-  var state = { notes1:"", notes2:"", prev:"", draw:"", settleSig:"", people:[] };
+  var state = { notes1:"", notes2:"", prev:"", draw:"", settleSig:"", danPeople:[], killPeople:[] };
+  function newPerson(id, name){
+    return { id:id, name:name||"", dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" };
+  }
   ["胆","四","吴","海"].forEach(function(n,i){
-    state.people.push({ id:"p"+i, name:n, dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" });
+    state.danPeople.push(newPerson("d"+i, n));
+    state.killPeople.push(newPerson("k"+i, n));
   });
 
   /* ---------- 存取 ---------- */
@@ -1527,15 +1534,34 @@ document.addEventListener('DOMContentLoaded', function() {
       var raw = localStorage.getItem(KEY);
       if(raw){
         var s = JSON.parse(raw);
-        if(s && s.people && s.people.length) state = s;
+        if(s){
+          // 兼容旧数据：老版本只有一个 people 列表，迁移成胆码区、杀号区各一份独立数据
+          if(!s.danPeople && s.people){
+            s.danPeople = s.people.map(function(p){ return Object.assign({}, p); });
+          }
+          if(!s.killPeople && s.people){
+            s.killPeople = s.people.map(function(p){ return Object.assign({}, p); });
+          }
+          delete s.people;
+          if(s.danPeople && s.danPeople.length) state.danPeople = s.danPeople;
+          if(s.killPeople && s.killPeople.length) state.killPeople = s.killPeople;
+          state.notes1 = s.notes1 || "";
+          state.notes2 = s.notes2 || "";
+          state.prev = s.prev || "";
+          state.draw = s.draw || "";
+          state.settleSig = s.settleSig || "";
+        }
       }
     }catch(e){}
-    state.people.forEach(function(p){
+    function normalize(p){
       if(typeof p.histText !== "string") p.histText = "";
       if(typeof p.khistText !== "string") p.khistText = "";
+      if(typeof p.name !== "string") p.name = "";
       p.histText = normHist(p.histText);
       p.khistText = normHist(p.khistText);
-    });
+    }
+    state.danPeople.forEach(normalize);
+    state.killPeople.forEach(normalize);
   }
   // 每次改动立即写进浏览器本地存储，刷新、关闭、退出都不会丢
   function save(){
@@ -1645,8 +1671,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var dl = document.getElementById("ldgDanList");
     var kl = document.getElementById("ldgKillList");
     if(!dl || !kl) return;
-    dl.innerHTML = state.people.map(function(p){ return lineHTML(p,"dan"); }).join("");
-    kl.innerHTML = state.people.map(function(p){ return lineHTML(p,"kill"); }).join("");
+    dl.innerHTML = state.danPeople.map(function(p){ return lineHTML(p,"dan"); }).join("");
+    kl.innerHTML = state.killPeople.map(function(p){ return lineHTML(p,"kill"); }).join("");
     fitAllHist();
   }
 
@@ -1689,23 +1715,24 @@ document.addEventListener('DOMContentLoaded', function() {
   function paint(){
     var ds = drawDigits();
 
-    state.people.forEach(function(p){
+    state.danPeople.forEach(function(p){
       var row = document.querySelector('#ldgDanList .ldg-line[data-id="'+p.id+'"]');
-      if(row){
-        var cells = row.querySelector("[data-auto]");
-        var d = danToday(p, ds);
-        var hasDan = String(p.dan||"").replace(/[^0-9]/g,"").length;
-        cells.className = "ldg-auto " + (d.ok ? "d" : "x");
-        cells.textContent = (ds.length && hasDan) ? (d.ok ? "✅" + d.syms : "❌") : "";
-      }
+      if(!row) return;
+      var cells = row.querySelector("[data-auto]");
+      var d = danToday(p, ds);
+      var hasDan = String(p.dan||"").replace(/[^0-9]/g,"").length;
+      cells.className = "ldg-auto " + (d.ok ? "d" : "x");
+      cells.textContent = (ds.length && hasDan) ? (d.ok ? "✅" + d.syms : "❌") : "";
+    });
+
+    state.killPeople.forEach(function(p){
       var krow = document.querySelector('#ldgKillList .ldg-line[data-id="'+p.id+'"]');
-      if(krow){
-        var kc = krow.querySelector("[data-auto]");
-        var k = killToday(p, ds);
-        var has = ds.length && tokensOf(p.kill).length;
-        kc.className = "ldg-auto " + (k.ok ? "d" : "x");
-        kc.textContent = has ? (k.ok ? "✅" : "❌") : "";
-      }
+      if(!krow) return;
+      var kc = krow.querySelector("[data-auto]");
+      var k = killToday(p, ds);
+      var has = ds.length && tokensOf(p.kill).length;
+      kc.className = "ldg-auto " + (k.ok ? "d" : "x");
+      kc.textContent = has ? (k.ok ? "✅" : "❌") : "";
     });
 
     var ref = document.getElementById("ldgDrawRef");
@@ -1715,9 +1742,8 @@ document.addEventListener('DOMContentLoaded', function() {
   /* ---------- 结算 ---------- */
   function settleSigOf(){
     var parts = [String(state.draw||"").replace(/[^0-9]/g,"")];
-    state.people.forEach(function(p){
-      parts.push(String(p.dan||"") + "/" + String(p.kill||""));
-    });
+    state.danPeople.forEach(function(p){ parts.push("D" + String(p.dan||"")); });
+    state.killPeople.forEach(function(p){ parts.push("K" + String(p.kill||"")); });
     return new Date().toDateString() + "#" + parts.join("|");
   }
 
@@ -1727,12 +1753,12 @@ document.addEventListener('DOMContentLoaded', function() {
     var sig = settleSigOf();
     if(state.settleSig === sig && !confirm("今天这一组号已经结算过了，还要再结算一次吗？")) return;
 
-    var hasDan = state.people.some(function(p){ return String(p.dan||"").replace(/[^0-9]/g,"").length; });
-    var hasKill = state.people.some(function(p){ return tokensOf(p.kill).length; });
+    var hasDan = state.danPeople.some(function(p){ return String(p.dan||"").replace(/[^0-9]/g,"").length; });
+    var hasKill = state.killPeople.some(function(p){ return tokensOf(p.kill).length; });
     if(!hasDan && !hasKill){ toast("请先填写胆码或杀号"); return; }
 
     var danN = 0, killN = 0, missN = 0;
-    state.people.forEach(function(p){
+    state.danPeople.forEach(function(p){
       if(String(p.dan||"").replace(/[^0-9]/g,"").length){
         var d = danToday(p, ds);
         p.histText = normHist((p.histText||"") + (d.ok ? "✅" + d.syms : "❌"));
@@ -1741,6 +1767,8 @@ document.addEventListener('DOMContentLoaded', function() {
         p.histText = normHist((p.histText||"") + "漏");
         missN++;
       }
+    });
+    state.killPeople.forEach(function(p){
       if(tokensOf(p.kill).length){
         var k = killToday(p, ds);
         p.khistText = normHist((p.khistText||"") + (k.ok ? "✅" : "❌"));
@@ -1753,13 +1781,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     state.settleSig = sig;
     // 结算完自动清空胆码框和杀号框（历史、名字、备注保留）
-    state.people.forEach(function(p){ p.dan = ""; p.kill = ""; });
+    state.danPeople.forEach(function(p){ p.dan = ""; });
+    state.killPeople.forEach(function(p){ p.kill = ""; });
     save(); buildLists(); paint();
     toast("已结算：胆码 " + danN + " 人 · 杀号 " + killN + " 人" + (missN ? " · 漏 " + missN + " 项" : "") + "，号码已清空");
   }
 
   /* ---------- 事件 ---------- */
-  function bindList(listId){
+  function bindList(listId, people){   // people: 该区域自己的名单（胆码区 / 杀号区互不影响）
     var list = document.getElementById(listId);
     if(!list) return;
     list.addEventListener("input", function(e){
@@ -1768,8 +1797,8 @@ document.addEventListener('DOMContentLoaded', function() {
       var row = el.closest(".ldg-line");
       if(!row) return;
       var p = null;
-      for(var i=0;i<state.people.length;i++){
-        if(state.people[i].id === row.dataset.id){ p = state.people[i]; break; }
+      for(var i=0;i<people.length;i++){
+        if(people[i].id === row.dataset.id){ p = people[i]; break; }
       }
       if(!p) return;
       var v = el.value;
@@ -1788,7 +1817,10 @@ document.addEventListener('DOMContentLoaded', function() {
       if(!e.target.classList.contains("ldg-del")) return;
       var row = e.target.closest(".ldg-line");
       if(!row) return;
-      state.people = state.people.filter(function(x){ return x.id !== row.dataset.id; });
+      // 只从本区域名单里删除
+      var rest = people.filter(function(x){ return x.id !== row.dataset.id; });
+      people.length = 0;
+      rest.forEach(function(x){ people.push(x); });
       save(); buildLists(); paint();
     });
   }
@@ -1809,13 +1841,19 @@ document.addEventListener('DOMContentLoaded', function() {
     n1.addEventListener("input", function(){ state.notes1 = n1.value; save(); });
     n2.addEventListener("input", function(){ state.notes2 = n2.value; save(); });
 
-    bindList("ldgDanList");
-    bindList("ldgKillList");
+    bindList("ldgDanList", state.danPeople);
+    bindList("ldgKillList", state.killPeople);
 
     document.getElementById("ldgAddRow").addEventListener("click", function(){
-      state.people.push({ id:"p"+Date.now().toString(36), name:"", dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" });
+      state.danPeople.push(newPerson("d"+Date.now().toString(36)+"x"+state.danPeople.length));
       save(); buildLists(); paint();
       var last = document.querySelector("#ldgDanList .ldg-line:last-child .ldg-nm");
+      if(last) last.focus();
+    });
+    document.getElementById("ldgAddRowKill").addEventListener("click", function(){
+      state.killPeople.push(newPerson("k"+Date.now().toString(36)+"x"+state.killPeople.length));
+      save(); buildLists(); paint();
+      var last = document.querySelector("#ldgKillList .ldg-line:last-child .ldg-nm");
       if(last) last.focus();
     });
 
