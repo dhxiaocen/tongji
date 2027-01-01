@@ -403,26 +403,26 @@
     #ledgerPanel .ldg-note { min-width: 3.5em; }
   }
 
-  /* ===== 模式4：批量自动工具（iframe） ===== */
-  #batchPanel .batch-bar {
+  /* ===== 模式4/5：内嵌子系统（iframe） ===== */
+  .embed-panel .embed-bar {
     display: flex; align-items: center; justify-content: space-between;
     gap: 12px; margin: 24px 0 12px;
   }
-  #batchPanel .batch-bar .section-title { margin: 0; flex: 1; }
-  #batchPanel .batch-frame {
+  .embed-panel .embed-bar .section-title { margin: 0; flex: 1; }
+  .embed-panel .embed-frame {
     display: block; width: 100%; height: calc(100vh - 230px); min-height: 640px;
     border: 1px solid var(--border); border-radius: 12px; background: #f5f6f8;
   }
   @media (max-width: 760px) {
-    #batchPanel .batch-frame { height: 80vh; min-height: 480px; }
+    .embed-panel .embed-frame { height: 80vh; min-height: 480px; }
   }
   /* 真全屏：面板铺满整个屏幕，iframe 占满剩余高度 */
-  #batchPanel:fullscreen {
+  .embed-panel:fullscreen {
     display: flex; flex-direction: column; background: var(--bg);
     width: 100vw; height: 100vh; overflow: hidden;
   }
-  #batchPanel:fullscreen .batch-bar { margin: 0; padding: 10px 14px; }
-  #batchPanel:fullscreen .batch-frame {
+  .embed-panel:fullscreen .embed-bar { margin: 0; padding: 10px 14px; }
+  .embed-panel:fullscreen .embed-frame {
     flex: 1; height: auto; min-height: 0; border: none; border-radius: 0;
   }
 </style>
@@ -448,6 +448,7 @@
         <button data-mode="aim" onclick="switchMode('aim')">意向</button>
         <button data-mode="ledger" onclick="switchMode('ledger')">工作簿</button>
         <button data-mode="batch" onclick="switchMode('batch')">上号</button>
+        <button data-mode="tool" onclick="switchMode('tool')">工具</button>
       </div>
       <button class="btn primary" onclick="runAnalysis()">运行</button>
       <button class="btn accent" onclick="autoUpdate()" id="updateBtn">更新</button>
@@ -534,12 +535,21 @@
   </div>
 
   <!-- ========== 模式4：批量自动工具（独立页面，iframe 隔离样式与脚本） ========== -->
-  <div id="batchPanel" style="display:none;">
-    <div class="batch-bar">
+  <div id="batchPanel" class="embed-panel" style="display:none;">
+    <div class="embed-bar">
       <div class="section-title"><span class="dot"></span>上号</div>
-      <button class="btn" id="batchFullBtn" onclick="toggleBatchFullscreen()">全屏</button>
+      <button class="btn" id="batchFullBtn" onclick="toggleFullscreen('batchPanel')">全屏</button>
     </div>
-    <iframe id="batchFrame" class="batch-frame" src="上号.html" allow="fullscreen" allowfullscreen title="上号"></iframe>
+    <iframe id="batchFrame" class="embed-frame" src="上号.html" allow="fullscreen" allowfullscreen title="上号"></iframe>
+  </div>
+
+  <!-- ========== 模式5：筛号工具（独立页面，iframe 隔离样式与脚本） ========== -->
+  <div id="toolPanel" class="embed-panel" style="display:none;">
+    <div class="embed-bar">
+      <div class="section-title"><span class="dot"></span>工具</div>
+      <button class="btn" id="toolFullBtn" onclick="toggleFullscreen('toolPanel')">全屏</button>
+    </div>
+    <iframe id="toolFrame" class="embed-frame" src="工具.html" allow="fullscreen" allowfullscreen title="工具"></iframe>
   </div>
 
   <footer>数据仅供研究参考 · 算法逻辑严格还原原始 Python 脚本</footer>
@@ -1277,7 +1287,7 @@ function saveAnalysisMode() {
 function loadAnalysisMode() {
   try {
     const m = localStorage.getItem(MODE_STORAGE_KEY);
-    if (m === 'sort' || m === 'aim' || m === 'ledger' || m === 'batch') return m;
+    if (m === 'sort' || m === 'aim' || m === 'ledger' || m === 'batch' || m === 'tool') return m;
   } catch (e) {}
   return 'sort';
 }
@@ -1289,8 +1299,9 @@ function applyModeUI(mode) {
   document.getElementById('aimPanel').style.display = (mode === 'aim') ? '' : 'none';
   document.getElementById('ledgerPanel').style.display = (mode === 'ledger') ? '' : 'none';
   document.getElementById('batchPanel').style.display = (mode === 'batch') ? '' : 'none';
-  // 离开上号时若仍在全屏，自动退出
-  if (mode !== 'batch' && document.fullscreenElement) {
+  document.getElementById('toolPanel').style.display = (mode === 'tool') ? '' : 'none';
+  // 离开内嵌子系统时若仍在全屏，自动退出
+  if (mode !== 'batch' && mode !== 'tool' && document.fullscreenElement) {
     if (document.exitFullscreen) document.exitFullscreen();
   }
   // 台账显示后重新对齐历史列宽
@@ -1323,9 +1334,9 @@ function switchMode(mode) {
   if (mode === 'sort' || mode === 'aim') runAnalysis();
 }
 
-/* 上号真全屏：让 iframe 占满整个屏幕（子页面里的 fixed 浮层随之铺满） */
-function toggleBatchFullscreen() {
-  const panel = document.getElementById('batchPanel');
+/* 内嵌子系统真全屏：让 iframe 占满整个屏幕（子页面里的 fixed 浮层随之铺满） */
+function toggleFullscreen(panelId) {
+  const panel = document.getElementById(panelId);
   if (!panel) return;
   if (document.fullscreenElement) {
     if (document.exitFullscreen) document.exitFullscreen();
@@ -1334,10 +1345,12 @@ function toggleBatchFullscreen() {
   }
 }
 document.addEventListener('fullscreenchange', function () {
-  const btn = document.getElementById('batchFullBtn');
-  if (btn) btn.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  ['batchFullBtn', 'toolFullBtn'].forEach(function (id) {
+    const btn = document.getElementById(id);
+    if (btn) btn.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  });
 });
-window.toggleBatchFullscreen = toggleBatchFullscreen;
+window.toggleFullscreen = toggleFullscreen;
 
 function runAnalysis() {
   if (currentMode === 'ledger') return;
