@@ -402,6 +402,16 @@
     cursor: pointer; padding: 0 2px; line-height: 1; font-family: inherit; flex: none;
   }
   #ledgerPanel .ldg-del:hover { color: var(--red); }
+  /* 拖拽手柄：按住上下拖动可调整作者顺序 */
+  #ledgerPanel .ldg-drag {
+    flex: none; width: 13px; padding: 0; border: none; background: transparent;
+    color: var(--text-faint); font-family: inherit; font-size: .95em; line-height: 1;
+    text-align: center; cursor: grab; touch-action: none; user-select: none;
+    -webkit-user-select: none;
+  }
+  #ledgerPanel .ldg-drag:active { cursor: grabbing; color: var(--accent); }
+  #ledgerPanel .ldg-line.dragging { background: var(--card-2); }
+  #ledgerPanel .ldg-line.dragging .ldg-drag { color: var(--accent); }
   #ledgerPanel .ldg-add {
     border: 1px dashed var(--border); background: transparent; color: var(--text-dim);
     font-family: inherit; font-size: 13px; padding: 6px 14px; border-radius: 8px; cursor: pointer; margin-top: 12px;
@@ -537,7 +547,7 @@
   <div id="ledgerPanel" style="display:none;">
     <div class="section-title"><span class="dot"></span>胆码 · 杀号 · 结算台账</div>
 
-    <div class="ldg-cap">福</div>
+    <div class="ldg-cap" id="ldgNotesCap">福</div>
     <textarea class="ldg-free" id="ldgNotes1" placeholder="……"></textarea>
 
     <div class="ldg-sep">分隔符==================================================</div>
@@ -562,11 +572,6 @@
     <div class="ldg-btnrow">
       <button class="ldg-add" id="ldgAddRowKill">＋ 添加一行</button>
     </div>
-
-    <div class="ldg-sep">分隔符==================================================</div>
-
-    <div class="ldg-cap">体</div>
-    <textarea class="ldg-free" id="ldgNotes2" placeholder="……"></textarea>
 
     <div class="ldg-toast" id="ldgToast"></div>
     <span id="ldgProbe" class="ldg-probe" aria-hidden="true"></span>
@@ -1428,6 +1433,8 @@ function switchGame(game) {
   // 载入对应样本并重新分析
   loadSample();
   runAnalysis();
+  // 工作簿也按玩法分家：切到哪个玩法就显示那一份台账
+  if (typeof window.__ledgerGame === 'function') window.__ledgerGame(game);
 }
 
 /* ============================================================
@@ -1561,42 +1568,57 @@ document.addEventListener('DOMContentLoaded', function() {
 (function(){
   "use strict";
 
-  var KEY = "note-ledger-v4";
+  var KEY = "note-ledger-v5";        // 按玩法分开存：{ fcsd:{...}, pls:{...} }
+  var OLD_KEY = "note-ledger-v4";    // 老版本只有一套数据，首次打开时迁移
   var POS_OLD = {"+":"1","-":"2","*":"3","/":"4"};   // 兼容旧的 + - * / 位置符
+  var GAME_KEYS = ["fcsd", "pls"];
+  var GAME_LABEL = { fcsd:"福", pls:"体" };
 
-  var state = { notes1:"", notes2:"", notes1H:0, notes2H:0, prev:"", draw:"", settleSig:"", danPeople:[], killPeople:[] };
   function newPerson(id, name){
     return { id:id, name:name||"", dan:"", note:"", kill:"", killNote:"", histText:"", khistText:"" };
   }
-  ["胆","四","吴","海"].forEach(function(n,i){
-    state.danPeople.push(newPerson("d"+i, n));
-    state.killPeople.push(newPerson("k"+i, n));
-  });
+  // 每个玩法各一份完整台账（手稿、胆码名单、杀号名单、开奖号、结算记录互不影响）
+  function blankState(){
+    var s = { notes1:"", notes1H:0, prev:"", draw:"", settleSig:"", danPeople:[], killPeople:[] };
+    ["胆","四","吴","海"].forEach(function(n,i){
+      s.danPeople.push(newPerson("d"+i, n));
+      s.killPeople.push(newPerson("k"+i, n));
+    });
+    return s;
+  }
+  var store = { fcsd: blankState(), pls: blankState() };
+  var state = store.fcsd;            // 当前玩法对应的那一份
 
   /* ---------- 存取 ---------- */
+  function applySaved(src, dst){
+    if(!src || typeof src !== "object") return;
+    // 兼容更早的结构：只有一个 people 列表
+    if(!src.danPeople && src.people) src.danPeople = src.people.map(function(p){ return Object.assign({}, p); });
+    if(!src.killPeople && src.people) src.killPeople = src.people.map(function(p){ return Object.assign({}, p); });
+    if(src.danPeople && src.danPeople.length) dst.danPeople = src.danPeople;
+    if(src.killPeople && src.killPeople.length) dst.killPeople = src.killPeople;
+    dst.notes1 = src.notes1 || "";
+    dst.notes1H = Number(src.notes1H) || 0;
+    dst.prev = src.prev || "";
+    dst.draw = src.draw || "";
+    dst.settleSig = src.settleSig || "";
+  }
   function load(){
     try{
       var raw = localStorage.getItem(KEY);
       if(raw){
-        var s = JSON.parse(raw);
-        if(s){
-          // 兼容旧数据：老版本只有一个 people 列表，迁移成胆码区、杀号区各一份独立数据
-          if(!s.danPeople && s.people){
-            s.danPeople = s.people.map(function(p){ return Object.assign({}, p); });
+        var all = JSON.parse(raw) || {};
+        GAME_KEYS.forEach(function(g){ if(all[g]) applySaved(all[g], store[g]); });
+      }else{
+        var oldRaw = localStorage.getItem(OLD_KEY);
+        if(oldRaw){
+          var s0 = JSON.parse(oldRaw);
+          if(s0){
+            // 老数据：手稿/胆码/杀号归「福」，原来的「体」手稿框内容归「体」
+            applySaved(s0, store.fcsd);
+            store.pls.notes1 = s0.notes2 || "";
+            store.pls.notes1H = Number(s0.notes2H) || 0;
           }
-          if(!s.killPeople && s.people){
-            s.killPeople = s.people.map(function(p){ return Object.assign({}, p); });
-          }
-          delete s.people;
-          if(s.danPeople && s.danPeople.length) state.danPeople = s.danPeople;
-          if(s.killPeople && s.killPeople.length) state.killPeople = s.killPeople;
-          state.notes1 = s.notes1 || "";
-          state.notes2 = s.notes2 || "";
-          state.notes1H = Number(s.notes1H) || 0;
-          state.notes2H = Number(s.notes2H) || 0;
-          state.prev = s.prev || "";
-          state.draw = s.draw || "";
-          state.settleSig = s.settleSig || "";
         }
       }
     }catch(e){}
@@ -1607,12 +1629,36 @@ document.addEventListener('DOMContentLoaded', function() {
       p.histText = normHist(p.histText);
       p.khistText = normHist(p.khistText);
     }
-    state.danPeople.forEach(normalize);
-    state.killPeople.forEach(normalize);
+    GAME_KEYS.forEach(function(g){
+      store[g].danPeople.forEach(normalize);
+      store[g].killPeople.forEach(normalize);
+    });
   }
   // 每次改动立即写进浏览器本地存储，刷新、关闭、退出都不会丢
   function save(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
+  }
+
+  // 把当前玩法的数据写回页面控件（切换玩法时也走这里）
+  function syncUI(){
+    var cap = document.getElementById("ldgNotesCap");
+    if(cap) cap.textContent = GAME_LABEL[currentGame] || "福";
+    var n1 = document.getElementById("ldgNotes1");
+    if(n1){
+      n1.value = state.notes1 || "";
+      n1.style.height = (state.notes1H > 0) ? (state.notes1H + "px") : "";
+    }
+    var draw = document.getElementById("ldgDraw");
+    if(draw) draw.value = state.draw || "";
+    var prev = document.getElementById("ldgPrev");
+    if(prev) prev.value = state.prev || "";
+  }
+
+  // 顶部切「福彩3D / 排列三」时调用：换成对应玩法的那一份台账
+  function switchLedgerGame(game){
+    if(!store[game] || state === store[game]) return;
+    state = store[game];
+    syncUI(); buildLists(); paint(); fitAllHist();
   }
 
   /* ---------- 工具 ---------- */
@@ -1701,6 +1747,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   function lineHTML(p, kind){
     var h = '<div class="ldg-line" data-id="'+p.id+'">';
+    h += '<span class="ldg-drag" title="按住上下拖动可调整顺序">⠿</span>';
     h += '<input class="ldg-nm" data-f="name" maxlength="4" value="'+esc(p.name)+'">';
     if(kind === "dan"){
       h += '<input class="ldg-hist" data-f="histText" maxlength="40" value="'+esc(p.histText)+'">';
@@ -1873,12 +1920,15 @@ document.addEventListener('DOMContentLoaded', function() {
     // 结算完自动清空胆码框和杀号框（历史、名字、备注保留）
     state.danPeople.forEach(function(p){ p.dan = ""; });
     state.killPeople.forEach(function(p){ p.kill = ""; });
-    save(); buildLists(); paint();
+    // 结算完把「今天开」挪到「上期开」，并清空「今天开」
+    state.prev = String(state.draw || "").replace(/[^0-9]/g,"");
+    state.draw = "";
+    save(); syncUI(); buildLists(); paint();
     toast("已结算：胆码 " + danN + " 人 · 杀号 " + killN + " 人" + (missN ? " · 漏 " + missN + " 项" : "") + "，号码已清空");
   }
 
   /* ---------- 事件 ---------- */
-  function bindList(listId, people){   // people: 该区域自己的名单（胆码区 / 杀号区互不影响）
+  function bindList(listId, key){   // key: "danPeople" / "killPeople"，按当前玩法的名单实时取用
     var list = document.getElementById(listId);
     if(!list) return;
     list.addEventListener("input", function(e){
@@ -1886,6 +1936,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(!el.dataset || !el.dataset.f) return;
       var row = el.closest(".ldg-line");
       if(!row) return;
+      var people = state[key];
       var p = null;
       for(var i=0;i<people.length;i++){
         if(people[i].id === row.dataset.id){ p = people[i]; break; }
@@ -1908,6 +1959,7 @@ document.addEventListener('DOMContentLoaded', function() {
       var row = e.target.closest(".ldg-line");
       if(!row) return;
       // 只从本区域名单里删除
+      var people = state[key];
       var rest = people.filter(function(x){ return x.id !== row.dataset.id; });
       people.length = 0;
       rest.forEach(function(x){ people.push(x); });
@@ -1915,36 +1967,87 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
+  /* ---------- 拖拽排序：胆码区 / 杀号区各自独立，顺序会保存 ---------- */
+  function bindDrag(listId, key){
+    var list = document.getElementById(listId);
+    if(!list) return;
+    var dragRow = null;
+
+    function onMove(e){
+      if(!dragRow) return;
+      e.preventDefault();
+      var rows = Array.prototype.slice.call(list.querySelectorAll(".ldg-line"));
+      var placed = false;
+      for(var i=0;i<rows.length;i++){
+        var r = rows[i];
+        if(r === dragRow) continue;
+        var box = r.getBoundingClientRect();
+        if(e.clientY < box.top + box.height / 2){
+          list.insertBefore(dragRow, r);      // 越过中线就换位（实时预览）
+          placed = true;
+          break;
+        }
+      }
+      if(!placed) list.appendChild(dragRow);
+    }
+
+    function onUp(){
+      if(!dragRow) return;
+      dragRow.classList.remove("dragging");
+      dragRow = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      // 按拖完后的 DOM 顺序重排本区域名单
+      var order = Array.prototype.slice.call(list.querySelectorAll(".ldg-line"))
+                    .map(function(r){ return r.dataset.id; });
+      var people = state[key];
+      var map = {};
+      people.forEach(function(p){ map[p.id] = p; });
+      var next = [];
+      order.forEach(function(id){ if(map[id]){ next.push(map[id]); delete map[id]; } });
+      people.forEach(function(p){ if(map[p.id]) next.push(p); });
+      people.length = 0;
+      next.forEach(function(p){ people.push(p); });
+      save(); paint();
+    }
+
+    list.addEventListener("pointerdown", function(e){
+      var handle = e.target.closest ? e.target.closest(".ldg-drag") : null;
+      if(!handle) return;
+      var row = handle.closest(".ldg-line");
+      if(!row || !list.contains(row)) return;
+      e.preventDefault();
+      dragRow = row;
+      row.classList.add("dragging");
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    });
+  }
+
   function bind(){
     var draw = document.getElementById("ldgDraw");
     var prev = document.getElementById("ldgPrev");
     if(!draw || !prev) return;
-    draw.value = state.draw || "";
-    prev.value = state.prev || "";
     draw.addEventListener("input", function(){ state.draw = draw.value; save(); paint(); });
     prev.addEventListener("input", function(){ state.prev = prev.value; save(); });
 
     var n1 = document.getElementById("ldgNotes1");
-    var n2 = document.getElementById("ldgNotes2");
-    n1.value = state.notes1 || "";
-    n2.value = state.notes2 || "";
     n1.addEventListener("input", function(){ state.notes1 = n1.value; save(); });
-    n2.addEventListener("input", function(){ state.notes2 = n2.value; save(); });
 
-    // 手稿区文本框的拖动高度也记住，刷新/重进不会被重置
-    [[n1, "notes1H"], [n2, "notes2H"]].forEach(function(pair){
-      var el = pair[0], key = pair[1];
-      if(state[key] > 0) el.style.height = state[key] + "px";
-      var keepH = function(){
-        var h = Math.round(el.offsetHeight);
-        if(h > 0 && h !== state[key]){ state[key] = h; save(); }
-      };
-      el.addEventListener("mouseup", keepH);
-      el.addEventListener("blur", keepH);
-    });
+    // 手稿区文本框的拖动高度也记住（按玩法各存各的），刷新/重进不会被重置
+    var keepH = function(){
+      var h = Math.round(n1.offsetHeight);
+      if(h > 0 && h !== state.notes1H){ state.notes1H = h; save(); }
+    };
+    n1.addEventListener("mouseup", keepH);
+    n1.addEventListener("blur", keepH);
 
-    bindList("ldgDanList", state.danPeople);
-    bindList("ldgKillList", state.killPeople);
+    bindList("ldgDanList", "danPeople");
+    bindList("ldgKillList", "killPeople");
+    bindDrag("ldgDanList", "danPeople");
+    bindDrag("ldgKillList", "killPeople");
 
     document.getElementById("ldgAddRow").addEventListener("click", function(){
       state.danPeople.push(newPerson("d"+Date.now().toString(36)+"x"+state.danPeople.length));
@@ -1970,13 +2073,21 @@ document.addEventListener('DOMContentLoaded', function() {
     window.addEventListener("resize", fitAllHist);
   }
 
-  load();
-  bind();
-  buildLists();
-  paint();
-
-  // 供模式切换时重新对齐历史列宽
-  window.__ledgerFit = fitAllHist;
+  function init(){
+    load();
+    state = store[currentGame] || store.fcsd;   // 对齐上次选中的玩法
+    bind();
+    syncUI();
+    buildLists();
+    paint();
+    // 供模式切换时重新对齐历史列宽
+    window.__ledgerFit = fitAllHist;
+    // 供顶部「福彩3D / 排列三」切换时切换到对应玩法的台账
+    window.__ledgerGame = switchLedgerGame;
+  }
+  // 等主脚本把上次选的玩法恢复好之后再初始化，避免台账和顶部玩法对不上
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
 </script>
 </body>
