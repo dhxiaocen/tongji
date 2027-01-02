@@ -573,6 +573,8 @@
       <button class="ldg-add" id="ldgAddRowKill">＋ 添加一行</button>
     </div>
 
+    <div class="ldg-stat" id="ldgKillStat"></div>
+
     <div class="ldg-toast" id="ldgToast"></div>
     <span id="ldgProbe" class="ldg-probe" aria-hidden="true"></span>
   </div>
@@ -1810,41 +1812,59 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   /* ---------- 胆码实时统计：前三位（最多） / 后三位（最少） / 没人选择 ---------- */
-  function updateDanStat(){
-    var el = document.getElementById("ldgDanStat");
-    if(!el) return;
+  // 统计某个区域每个数字被多少人选中（同一人重复填同一数字只算一次）
+  function countDigits(people, field){
     var cnt = {};
-    state.danPeople.forEach(function(p){
-      var d = String(p.dan||"").replace(/[^0-9]/g,"");
+    people.forEach(function(p){
+      var d = String(p[field]||"").replace(/[^0-9]/g,"");
       if(!d) return;
       var seen = {};
-      for(var i=0;i<d.length;i++){        // 同一人重复填同一数字只算一次
+      for(var i=0;i<d.length;i++){
         var c = d.charAt(i);
         if(seen[c]) continue;
         seen[c] = true;
         cnt[c] = (cnt[c]||0) + 1;
       }
     });
+    return cnt;
+  }
+
+  // 取前 3 / 后 3 位：第 3 位与后面票数相同时一起带上（可能出现 4 位、5 位…），票数多的排前面
+  function rankDigits(picked, asc){
+    var arr = picked.slice().sort(function(a,b){
+      return asc ? (a.n - b.n || (a.d < b.d ? -1 : 1)) : (b.n - a.n || (a.d < b.d ? -1 : 1));
+    });
+    if(!arr.length) return "";
+    var out = arr.slice(0,3);
+    if(arr.length > 3){
+      var edge = out[out.length-1].n;
+      for(var i=3;i<arr.length;i++){
+        if(arr[i].n === edge) out.push(arr[i]); else break;   // 边缘票数相同 → 扩位
+      }
+    }
+    // 统一按票数从多到少（票数相同按数字从小到大）
+    out.sort(function(a,b){ return b.n - a.n || (a.d < b.d ? -1 : 1); });
+    return out.map(function(x){ return x.d; }).join("");
+  }
+
+  function paintStat(elId, cnt){
+    var el = document.getElementById(elId);
+    if(!el) return;
     var picked = [], none = [];
     for(var n=0;n<=9;n++){
       var k = String(n), v = cnt[k] || 0;
       if(v) picked.push({ d:k, n:v }); else none.push(k);
     }
-    if(!picked.length){
-      el.innerHTML = '<span class="k">前三位:</span> <b class="top">—</b>' +
-                     '<span class="k">后三位:</span> <b class="bot">—</b>' +
-                     '<span class="k">没人选择:</span> <span class="none">' + none.join("") + '</span>';
-      return;
-    }
-    // 人数多的在前；人数相同按数字从小到大
-    picked.sort(function(a,b){ return b.n - a.n || (a.d < b.d ? -1 : 1); });
-    var top = picked.slice(0,3).map(function(x){ return x.d; }).join("");
-    var bot = picked.length < 4 ? "—" : picked.slice()
-                     .sort(function(a,b){ return a.n - b.n || (a.d < b.d ? -1 : 1); })
-                     .slice(0,3).map(function(x){ return x.d; }).join("");
+    var top = picked.length ? rankDigits(picked, false) : "—";
+    var bot = picked.length < 4 ? "—" : rankDigits(picked, true);
     el.innerHTML = '<span class="k">前三位:</span> <b class="top">' + top + '</b>' +
                    '<span class="k">后三位:</span> <b class="bot">' + bot + '</b>' +
                    '<span class="k">没人选择:</span> <span class="none">' + (none.join("") || "无") + '</span>';
+  }
+
+  function updateDanStat(){
+    paintStat("ldgDanStat", countDigits(state.danPeople, "dan"));
+    paintStat("ldgKillStat", countDigits(state.killPeople, "kill"));
   }
 
   function paint(){
